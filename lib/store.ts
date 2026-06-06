@@ -292,10 +292,19 @@ export const useCVStore = create<CVState>()(
       merge: (persisted, current) => {
         const c = current as CVState;
         const p = (persisted ?? {}) as Partial<CVState> & { cv?: Partial<CVData> };
+        const merged: CVData = { ...c.cv, ...(p.cv ?? {}) };
+        // migrate old skills (string[]) to SkillItem[]
+        if (Array.isArray(merged.skills) && typeof merged.skills[0] === "string") {
+          merged.skills = (merged.skills as unknown as string[]).map((s) => ({
+            id: Math.random().toString(36).slice(2, 10),
+            name: s,
+            technologies: "",
+          }));
+        }
         return {
           ...c,
           ...p,
-          cv: { ...c.cv, ...(p.cv ?? {}) },
+          cv: merged,
         };
       },
     }
