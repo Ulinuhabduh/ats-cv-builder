@@ -1,4 +1,4 @@
-import { CVData } from "./types";
+import { CVData, SkillItem } from "./types";
 import { emptyCV } from "./sampleData";
 
 export const PROJECT_VERSION = 1;
@@ -76,7 +76,13 @@ export function parseProject(raw: string): ParsedProject {
     personal: { ...emptyCV.personal, ...(src.personal ?? {}) },
     experience: Array.isArray(src.experience) ? src.experience : [],
     education: Array.isArray(src.education) ? src.education : [],
-    skills: Array.isArray(src.skills) ? src.skills : [],
+    skills: Array.isArray(src.skills)
+      ? (src.skills as (string | SkillItem)[]).map((s) =>
+          typeof s === "string"
+            ? { id: Math.random().toString(36).slice(2, 10), name: s, technologies: "" }
+            : s
+        )
+      : [],
     projects: Array.isArray(src.projects) ? src.projects : [],
     certifications: Array.isArray(src.certifications) ? src.certifications : [],
     languages: Array.isArray(src.languages) ? src.languages : [],

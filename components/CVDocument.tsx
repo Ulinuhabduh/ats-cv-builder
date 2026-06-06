@@ -179,7 +179,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
     );
 
   const p = cv.personal;
-  const skills = cv.skills.filter((s) => s.trim());
+  const skills = cv.skills.filter((s) => s.name.trim());
   const awards = cv.awards.filter((a) => a.trim());
   const memberships = cv.memberships.filter((m) => m.trim());
 
@@ -347,7 +347,13 @@ export default function CVDocument({ cv }: { cv: CVData }) {
         keepWithNext: false,
         node: (
           <p className="pb-2 text-[11.5px] leading-relaxed text-gray-800">
-            {skills.join(", ")}
+            {skills
+              .map((s) =>
+                s.technologies.trim()
+                  ? `${s.name.trim()} (${s.technologies.trim()})`
+                  : s.name.trim()
+              )
+              .join(", ")}
           </p>
         ),
       });

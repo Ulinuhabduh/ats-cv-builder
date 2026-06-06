@@ -8,7 +8,9 @@ export default function CVForm() {
     cv,
     updatePersonal,
     setSummary,
-    setSkills,
+    addSkill,
+    updateSkill,
+    removeSkill,
     addExperience,
     updateExperience,
     removeExperience,
@@ -232,15 +234,31 @@ export default function CVForm() {
       </Section>
 
       {/* Skills */}
-      <Section title="Skills" desc="Separate with commas. Include keywords from the job you're targeting.">
-        <Textarea
-          rows={3}
-          value={cv.skills.join(", ")}
-          onChange={(e) =>
-            setSkills(e.target.value.split(",").map((s) => s.trimStart()))
-          }
-          placeholder="JavaScript, React, TypeScript, Node.js, Git"
-        />
+      <Section title="Skills" desc="Add your skills and the technologies/frameworks you use with each.">
+        <div className="space-y-3">
+          {cv.skills.map((sk) => (
+            <div key={sk.id} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+              <Field label="Skill">
+                <Input
+                  value={sk.name}
+                  placeholder="Python"
+                  onChange={(ev) => updateSkill(sk.id, { name: ev.target.value })}
+                />
+              </Field>
+              <Field label="Technologies (comma-separated)">
+                <Input
+                  value={sk.technologies}
+                  placeholder="Django, PyTorch, Flask"
+                  onChange={(ev) => updateSkill(sk.id, { technologies: ev.target.value })}
+                />
+              </Field>
+              <div className="pb-2">
+                <RemoveButton onClick={() => removeSkill(sk.id)} />
+              </div>
+            </div>
+          ))}
+          <GhostButton onClick={addSkill}>+ Add Skill</GhostButton>
+        </div>
       </Section>
 
       {/* Projects */}

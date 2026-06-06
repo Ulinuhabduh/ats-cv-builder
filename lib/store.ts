@@ -9,6 +9,7 @@ import {
   CertificationItem,
   LanguageItem,
   PublicationItem,
+  SkillItem,
   TemplateId,
 } from "./types";
 import { emptyCV, sampleCV } from "./sampleData";
@@ -28,7 +29,9 @@ interface CVState {
   setSummary: (v: string) => void;
   setTemplate: (t: TemplateId) => void;
   setAccent: (c: string) => void;
-  setSkills: (skills: string[]) => void;
+  addSkill: () => void;
+  updateSkill: (id: string, patch: Partial<SkillItem>) => void;
+  removeSkill: (id: string) => void;
   // experience
   addExperience: () => void;
   updateExperience: (id: string, patch: Partial<ExperienceItem>) => void;
@@ -78,7 +81,24 @@ export const useCVStore = create<CVState>()(
       setSummary: (v) => set((s) => ({ cv: { ...s.cv, summary: v } })),
       setTemplate: (t) => set((s) => ({ cv: { ...s.cv, template: t } })),
       setAccent: (c) => set((s) => ({ cv: { ...s.cv, accentColor: c } })),
-      setSkills: (skills) => set((s) => ({ cv: { ...s.cv, skills } })),
+      addSkill: () =>
+        set((s) => ({
+          cv: {
+            ...s.cv,
+            skills: [...s.cv.skills, { id: uid(), name: "", technologies: "" }],
+          },
+        })),
+      updateSkill: (id, patch) =>
+        set((s) => ({
+          cv: {
+            ...s.cv,
+            skills: s.cv.skills.map((sk) => (sk.id === id ? { ...sk, ...patch } : sk)),
+          },
+        })),
+      removeSkill: (id) =>
+        set((s) => ({
+          cv: { ...s.cv, skills: s.cv.skills.filter((sk) => sk.id !== id) },
+        })),
 
       addExperience: () =>
         set((s) => ({

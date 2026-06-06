@@ -65,7 +65,7 @@ export function plainText(cv: CVData): string {
     cv.summary,
     ...cv.experience.flatMap((e) => [e.position, e.company, e.location, ...e.bullets]),
     ...cv.education.flatMap((e) => [e.school, e.degree, e.field]),
-    ...cv.skills,
+    ...cv.skills.flatMap((s) => [s.name, s.technologies]),
     ...cv.projects.flatMap((pr) => [pr.name, pr.tech, ...pr.bullets]),
     ...cv.certifications.flatMap((c) => [c.name, c.issuer]),
     ...cv.languages.flatMap((l) => [l.name, l.level]),
@@ -195,7 +195,7 @@ export function analyzeCV(cv: CVData, jd: string): ATSReport {
     {
       id: "skills",
       label: "At least 5 skills",
-      passed: cv.skills.filter((s) => s.trim()).length >= 5,
+      passed: cv.skills.filter((s) => s.name.trim()).length >= 5,
       weight: 10,
       hint: "List relevant technical skills & tools (ATS keywords).",
     },

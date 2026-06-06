@@ -79,16 +79,11 @@ export const sampleCV: CVData = {
     },
   ],
   skills: [
-    "JavaScript",
-    "TypeScript",
-    "React",
-    "Next.js",
-    "Tailwind CSS",
-    "Redux",
-    "Jest",
-    "Git",
-    "REST API",
-    "Figma",
+    { id: "sk1", name: "JavaScript", technologies: "React, Next.js" },
+    { id: "sk2", name: "TypeScript", technologies: "" },
+    { id: "sk3", name: "Python", technologies: "Django, PyTorch" },
+    { id: "sk4", name: "CSS", technologies: "Tailwind CSS, Sass" },
+    { id: "sk5", name: "Tools", technologies: "Git, Figma, Jest" },
   ],
   projects: [
     {

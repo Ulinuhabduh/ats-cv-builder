@@ -60,6 +60,12 @@ export interface PublicationItem {
   link: string;
 }
 
+export interface SkillItem {
+  id: string;
+  name: string;
+  technologies: string; // comma-separated, e.g. "Django, PyTorch, Flask"
+}
+
 export type TemplateId = "classic" | "modern" | "minimal" | "academic";
 
 export interface CVData {
@@ -67,7 +73,7 @@ export interface CVData {
   summary: string;
   experience: ExperienceItem[];
   education: EducationItem[];
-  skills: string[];
+  skills: SkillItem[];
   projects: ProjectItem[];
   certifications: CertificationItem[];
   languages: LanguageItem[];
