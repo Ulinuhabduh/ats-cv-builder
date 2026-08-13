@@ -3,12 +3,45 @@
 @tailwind utilities;
 
 :root {
-  --page-bg: #f1f5f9;
+  --page-bg: #0a0a12;
+}
+
+html,
+body {
+  height: 100%;
 }
 
 body {
   background: var(--page-bg);
-  color: #0f172a;
+  color: #e4e4e7;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(129, 140, 248, 0.4);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+}
+
+/* Frosted glass panel */
+.glass {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+}
+
+/* Dotted, glowing canvas behind the live preview. */
+.preview-bg {
+  background-color: #0b0b14;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    radial-gradient(1100px 600px at 70% -10%, rgba(99, 102, 241, 0.15), transparent 60%),
+    radial-gradient(900px 500px at 15% 110%, rgba(168, 85, 247, 0.1), transparent 60%);
+  background-size: 24px 24px, 100% 100%, 100% 100%;
 }
 
 /* The CV sheet is sized to A4 so the on-screen preview matches the PDF. */
@@ -17,7 +50,7 @@ body {
   min-height: 297mm;
   background: #fff;
   margin: 0 auto;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 /* Never split an entry across a page boundary (safety net for pagination). */
@@ -34,6 +67,7 @@ body {
   }
   body {
     background: #fff;
+    color: #1f2937;
   }
   .no-print {
     display: none !important;
@@ -45,6 +79,7 @@ body {
     overflow: visible !important;
     padding: 0 !important;
     margin: 0 !important;
+    background: #fff !important;
   }
   .preview-scale {
     transform: none !important;
@@ -70,11 +105,22 @@ body {
   }
 }
 
-/* thin scrollbar for editor pane */
-.scroll-slim::-webkit-scrollbar {
-  width: 8px;
+/* slim scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
-.scroll-slim::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
 }
