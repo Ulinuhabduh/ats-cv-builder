@@ -44,13 +44,29 @@ body {
   background-size: 24px 24px, 100% 100%, 100% 100%;
 }
 
+/* Preview scaling: center the transform origin so scaled content doesn't clip. */
+.preview-scale {
+  transform-origin: top center;
+}
+
 /* The CV sheet is sized to A4 so the on-screen preview matches the PDF. */
 .cv-sheet {
   width: 210mm;
-  min-height: 297mm;
   background: #fff;
   margin: 0 auto;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* Each page should be exactly A4 height for consistent preview. */
+.cv-page {
+  min-height: 297mm;
+  position: relative;
+  page-break-after: always;
+  break-after: page;
+}
+.cv-page:last-child {
+  page-break-after: auto;
+  break-after: auto;
 }
 
 /* Never split an entry across a page boundary (safety net for pagination). */
@@ -65,12 +81,27 @@ body {
     size: A4;
     margin: 0;
   }
+  html,
   body {
+    height: auto !important;
+    overflow: visible !important;
     background: #fff;
     color: #1f2937;
   }
-  .no-print {
-    display: none !important;
+
+  /* The app root is h-screen + overflow-hidden on screen; unclip it in print
+     so multi-page CVs aren't cut off after the first page. */
+  .print-root {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  /* Re-show only the non-no-print children for layout. */
+  .print-root > :not(.no-print),
+  .print-root > * > :not(.no-print),
+  .print-root > * > * > :not(.no-print) {
+    display: block !important;
   }
   .print-area {
     position: static !important;
@@ -90,18 +121,37 @@ body {
   }
   .cv-sheet {
     width: 210mm;
-    min-height: 297mm;
     box-shadow: none !important;
     margin: 0 !important;
+    min-height: auto !important;
   }
-  /* Each rendered page maps to exactly one physical page. */
+  /* Let the browser paginate naturally - don't force page breaks.
+     The cv-block class handles break-inside: avoid. */
   .cv-page {
-    break-after: page;
-    page-break-after: always;
+    break-after: auto !important;
+    page-break-after: auto !important;
+    height: auto !important;
+    overflow: visible !important;
   }
-  .cv-page:last-child {
-    break-after: auto;
-    page-break-after: auto;
+
+  /* ============================================
+     FINAL RULES: hide no-print elements.
+     These MUST be last for highest cascade priority.
+     ============================================ */
+  .print-root .no-print,
+  header.no-print,
+  p.no-print,
+  div.no-print,
+  input.no-print,
+  .no-print {
+    display: none !important;
+  }
+  .no-print * {
+    display: none !important;
+  }
+  /* Also hide file inputs (they can appear outside .no-print containers). */
+  input[type="file"] {
+    display: none !important;
   }
 }
 

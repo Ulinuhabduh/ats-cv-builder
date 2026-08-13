@@ -99,18 +99,18 @@ export default function Page() {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div className="print-root flex h-screen flex-col overflow-hidden">
       {/* Hidden file input for project import */}
       <input
         ref={fileInputRef}
         type="file"
         accept=".json,application/json"
-        className="hidden"
+        className="hidden no-print"
         onChange={(e) => handleImportFile(e.target.files?.[0])}
       />
 
       {/* Toolbar */}
-      <header className="no-print z-30 flex flex-wrap items-center gap-3 border-b border-white/[0.08] bg-[#0a0a12]/80 px-4 py-3 backdrop-blur-xl">
+      <header className="z-30 flex flex-wrap items-center gap-3 border-b border-white/[0.08] bg-[#0a0a12]/80 px-4 py-3 backdrop-blur-xl no-print">
         <div className="flex items-center gap-3">
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-400 via-brand-600 to-fuchsia-500 text-[13px] font-extrabold text-white shadow-glow">
             CV

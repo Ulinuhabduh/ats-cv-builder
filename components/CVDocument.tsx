@@ -11,9 +11,9 @@ import {
 // A4 geometry in CSS pixels (1mm = 96/25.4 px).
 const MM = 96 / 25.4;
 const PAGE_H = 297 * MM; // ~1122.5px
-const PAD_Y = 40; // py-10 top + bottom is applied per page; one side = 40px
+const PAD_Y = 40; // py-10 top + bottom
 const CONTENT_H = PAGE_H - PAD_Y * 2; // usable height inside one page
-const SAFETY = 18; // buffer so estimate stays safely under the physical page
+const SAFETY = 30; // generous buffer
 const LIMIT = CONTENT_H - SAFETY;
 
 function dateRange(start: string, end: string, current: boolean) {
@@ -105,7 +105,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
       <div className="pb-2.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[12px] font-semibold text-gray-900">
-            {e.position || "Position"}
+            {e.position}
             {e.company && <span className="font-normal">, {e.company}</span>}
           </span>
           <span className="whitespace-nowrap text-[10.5px] text-gray-500">
@@ -138,7 +138,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
       <div className="pb-1.5">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[12px] font-semibold text-gray-900">
-            {e.school || "Institution"}
+            {e.school}
           </span>
           <span className="whitespace-nowrap text-[10.5px] text-gray-500">
             {dateRange(e.startDate, e.endDate, false)}
@@ -163,7 +163,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
       <div className="pb-2">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[12px] font-semibold text-gray-900">
-            {pr.name || "Project Name"}
+            {pr.name}
             {pr.tech && (
               <span className="font-normal text-gray-500"> - {pr.tech}</span>
             )}
@@ -182,6 +182,22 @@ export default function CVDocument({ cv }: { cv: CVData }) {
   const skills = cv.skills.filter((s) => s.name.trim());
   const awards = cv.awards.filter((a) => a.trim());
   const memberships = cv.memberships.filter((m) => m.trim());
+  const publications = cv.publications.filter(
+    (pub) => pub.title.trim() || pub.authors.trim() || pub.venue.trim()
+  );
+
+  // Filter out entries that are completely empty (all meaningful fields are blank)
+  const hasContent = (e: ExperienceItem) =>
+    e.position.trim() || e.company.trim() || e.location.trim() || e.bullets.some((b) => b.trim());
+  const hasEduContent = (e: EducationItem) =>
+    e.school.trim() || e.degree.trim() || e.field.trim() || e.location.trim() || e.gpa.trim();
+  const hasProjectContent = (pr: ProjectItem) =>
+    pr.name.trim() || pr.tech.trim() || pr.link.trim() || pr.bullets.some((b) => b.trim());
+
+  const expItems = cv.experience.filter(hasContent);
+  const eduItems = cv.education.filter(hasEduContent);
+  const prjItems = cv.projects.filter(hasProjectContent);
+  const leadItems = cv.leadership.filter(hasContent);
 
   // ---- Build the ordered list of blocks ----
   const blocks = useMemo<Block[]>(() => {
@@ -194,7 +210,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
       node: isAcademic ? (
         <header className="pb-2 text-center">
           <h1 className="text-[24px] font-bold uppercase tracking-[0.18em] text-gray-900">
-            {p.fullName || "Your Name"}
+            {p.fullName}
           </h1>
           <div className="mt-1 text-[11px] text-gray-700">
             {[p.email, p.phone, p.location, p.website, p.linkedin]
@@ -208,7 +224,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
             className="text-[26px] font-bold leading-tight"
             style={{ color: isModern ? accent : "#111827" }}
           >
-            {p.fullName || "Your Name"}
+            {p.fullName}
           </h1>
           {p.title && (
             <div className="text-[13px] font-medium text-gray-600">{p.title}</div>
@@ -254,9 +270,9 @@ export default function CVDocument({ cv }: { cv: CVData }) {
     }
 
     // ---- Education (Academic template puts this first under name) ----
-    if (isAcademic && cv.education.length > 0) {
+    if (isAcademic && eduItems.length > 0) {
       addSection("edu", "Academic");
-      cv.education.forEach((e) =>
+      eduItems.forEach((e) =>
         list.push({
           key: `edu_${e.id}`,
           keepWithNext: false,
@@ -266,9 +282,9 @@ export default function CVDocument({ cv }: { cv: CVData }) {
     }
 
     // ---- Experience ----
-    if (cv.experience.length > 0) {
+    if (expItems.length > 0) {
       addSection("exp", isAcademic ? "Professional Experience" : "Work Experience");
-      cv.experience.forEach((e) =>
+      expItems.forEach((e) =>
         list.push({
           key: `exp_${e.id}`,
           keepWithNext: false,
@@ -278,9 +294,9 @@ export default function CVDocument({ cv }: { cv: CVData }) {
     }
 
     // ---- Projects ----
-    if (cv.projects.length > 0) {
+    if (prjItems.length > 0) {
       addSection("prj", "Projects");
-      cv.projects.forEach((pr) =>
+      prjItems.forEach((pr) =>
         list.push({
           key: `prj_${pr.id}`,
           keepWithNext: false,
@@ -290,9 +306,9 @@ export default function CVDocument({ cv }: { cv: CVData }) {
     }
 
     // ---- Leadership ----
-    if (cv.leadership.length > 0) {
+    if (leadItems.length > 0) {
       addSection("lead", "Leadership");
-      cv.leadership.forEach((e) =>
+      leadItems.forEach((e) =>
         list.push({
           key: `lead_${e.id}`,
           keepWithNext: false,
@@ -302,9 +318,9 @@ export default function CVDocument({ cv }: { cv: CVData }) {
     }
 
     // ---- Education (non-academic templates place this later) ----
-    if (!isAcademic && cv.education.length > 0) {
+    if (!isAcademic && eduItems.length > 0) {
       addSection("edu", "Education");
-      cv.education.forEach((e) =>
+      eduItems.forEach((e) =>
         list.push({
           key: `edu_${e.id}`,
           keepWithNext: false,
@@ -314,19 +330,19 @@ export default function CVDocument({ cv }: { cv: CVData }) {
     }
 
     // ---- Publications ----
-    if (cv.publications.length > 0) {
+    if (publications.length > 0) {
       addSection("pub", "Publications");
       list.push({
         key: "pub",
         keepWithNext: false,
         node: (
           <ol className="list-decimal space-y-1 pl-4 pb-2 text-[11.5px] leading-snug text-gray-800">
-            {cv.publications.map((pub) => {
+            {publications.map((pub) => {
               const meta = [pub.venue, pub.year].filter(Boolean).join(", ");
               return (
                 <li key={pub.id}>
                   {pub.authors && <span>{pub.authors}. </span>}
-                  <span className="italic">{pub.title || "Untitled"}</span>
+                  <span className="italic">{pub.title}</span>
                   {meta && <span>. {meta}</span>}
                   {pub.link && (
                     <span className="text-gray-500"> — {pub.link}</span>
@@ -386,9 +402,11 @@ export default function CVDocument({ cv }: { cv: CVData }) {
         key: "awards",
         keepWithNext: false,
         node: (
-          <p className="pb-2 text-[11.5px] leading-relaxed text-gray-800">
-            {awards.join(", ")}
-          </p>
+          <ul className="list-disc space-y-0.5 pb-2 pl-4 text-[11.5px] leading-relaxed text-gray-800">
+            {awards.map((a, i) => (
+              <li key={i}>{a}</li>
+            ))}
+          </ul>
         ),
       });
     }
@@ -435,26 +453,50 @@ export default function CVDocument({ cv }: { cv: CVData }) {
   const [pages, setPages] = useState<number[][] | null>(null);
   const signature = JSON.stringify(cv);
 
+  // Reset pages when CV data changes
+  const prevSignature = useRef(signature);
+  if (prevSignature.current !== signature) {
+    prevSignature.current = signature;
+    setPages(null);
+  }
+
   useLayoutEffect(() => {
+    // Measure all blocks first
     const heights = blocks.map((_, i) => measureRefs.current[i]?.offsetHeight ?? 0);
+
+    // Only paginate if all blocks have been measured (non-zero)
+    const allMeasured = heights.every((h) => h > 0);
+    if (!allMeasured) {
+      return; // not ready yet
+    }
+
     const result: number[][] = [[]];
     let cur = 0;
     let used = 0;
 
-    blocks.forEach((b, i) => {
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
       const h = heights[i];
-      // keep a section title with its first following block
-      let needed = h;
-      if (b.keepWithNext && i + 1 < blocks.length) needed += heights[i + 1];
 
+      // Section title: keep with next block
+      const nextH = b.keepWithNext && i + 1 < blocks.length ? heights[i + 1] : 0;
+      const needed = h + nextH;
+
+      // Would this block overflow the current page?
       if (used + needed > LIMIT && result[cur].length > 0) {
         result.push([]);
-        cur += 1;
+        cur++;
         used = 0;
       }
+
       result[cur].push(i);
       used += h;
-    });
+    }
+
+    // Remove empty trailing pages
+    while (result.length > 1 && result[result.length - 1].length === 0) {
+      result.pop();
+    }
 
     setPages(result);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -464,10 +506,16 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
   return (
     <div className="cv-pages flex flex-col items-center gap-6">
-      {/* Hidden measurer */}
+      {/* Hidden measurer - positioned off-screen so browser computes full layout */}
       <div
         aria-hidden
-        style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }}
+        style={{
+          position: "fixed",
+          left: "-9999px",
+          top: 0,
+          visibility: "hidden",
+          zIndex: -1,
+        }}
       >
         <div className={`${fontClass} text-[#1f2937]`} style={{ width: "210mm" }}>
           <div className="px-12">
