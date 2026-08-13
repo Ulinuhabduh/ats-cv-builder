@@ -75,6 +75,18 @@ body {
   page-break-inside: avoid;
 }
 
+/* Section titles: never break after, so they stay with their content. */
+.cv-block h2 {
+  break-after: avoid-page;
+  page-break-after: avoid;
+  margin-top: 0.5rem;
+}
+
+/* First block on a page should not have top margin. */
+.cv-page > div > .cv-block:first-child {
+  margin-top: 0;
+}
+
 /* ---- Print: only the CV sheet, full bleed, selectable text ---- */
 @media print {
   @page {

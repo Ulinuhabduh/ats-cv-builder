@@ -287,6 +287,34 @@ export const useCVStore = create<CVState>()(
     }),
     {
       name: "ats-cv-data",
+      // Safe storage that handles SSR/print dialog re-renders
+      storage: {
+        getItem: (key: string) => {
+          if (typeof window === "undefined" || !window.localStorage) return null;
+          try {
+            const item = localStorage.getItem(key);
+            return item ? JSON.parse(item) : null;
+          } catch {
+            return null;
+          }
+        },
+        setItem: (key: string, value: unknown) => {
+          if (typeof window === "undefined" || !window.localStorage) return;
+          try {
+            localStorage.setItem(key, JSON.stringify(value));
+          } catch {
+            // Ignore quota/storage errors
+          }
+        },
+        removeItem: (key: string) => {
+          if (typeof window === "undefined" || !window.localStorage) return;
+          try {
+            localStorage.removeItem(key);
+          } catch {
+            // Ignore errors
+          }
+        },
+      },
       // Backfill any fields added in newer versions so old persisted payloads
       // don't crash the renderer when they lack newly-introduced arrays.
       merge: (persisted, current) => {

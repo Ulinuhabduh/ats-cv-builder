@@ -478,17 +478,29 @@ export default function CVDocument({ cv }: { cv: CVData }) {
       const b = blocks[i];
       const h = heights[i];
 
-      // Section title: keep with next block
-      const nextH = b.keepWithNext && i + 1 < blocks.length ? heights[i + 1] : 0;
-      const needed = h + nextH;
+      // For section titles (keepWithNext), look ahead to find the FULL section height.
+      // A "section" = title + all consecutive blocks until the next keepWithNext block.
+      let sectionHeight = h;
+      if (b.keepWithNext) {
+        for (let j = i + 1; j < blocks.length; j++) {
+          if (blocks[j].keepWithNext) break;
+          sectionHeight += heights[j];
+        }
+      }
 
-      // Would this block overflow the current page?
-      if (used + needed > LIMIT && result[cur].length > 0) {
+      // Check if adding this block (or entire section for titles) would overflow.
+      const wouldOverflow = used + sectionHeight > LIMIT;
+
+      if (wouldOverflow && result[cur].length > 0) {
+        // Start a new page
         result.push([]);
         cur++;
         used = 0;
       }
 
+      // If this is a section title and the whole section doesn't fit on an EMPTY page,
+      // it means the section is larger than one page — just add it anyway and let
+      // the next iterations split it naturally.
       result[cur].push(i);
       used += h;
     }
