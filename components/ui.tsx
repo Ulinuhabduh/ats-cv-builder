@@ -1,6 +1,12 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from "react";
 
 export type IconName =
   | "plus"
@@ -14,6 +20,7 @@ export type IconName =
   | "refresh"
   | "file"
   | "eye"
+  | "eye-off"
   | "pen"
   | "chevron"
   | "user"
@@ -30,7 +37,23 @@ export type IconName =
   | "alert"
   | "link"
   | "target"
-  | "shield";
+  | "shield"
+  | "arrow-up"
+  | "arrow-down"
+  | "copy"
+  | "zoom-in"
+  | "zoom-out"
+  | "maximize"
+  | "minimize"
+  | "palette"
+  | "type"
+  | "sliders"
+  | "zap"
+  | "clipboard"
+  | "check-circle"
+  | "help"
+  | "columns"
+  | "grid";
 
 export function Icon({
   name,
@@ -77,6 +100,12 @@ export function Icon({
       </>
     ),
     check: <path d="M20 6L9 17l-5-5" />,
+    "check-circle": (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9 12l2 2 4-4" />
+      </>
+    ),
     x: <path d="M18 6L6 18M6 6l12 12" />,
     refresh: (
       <>
@@ -99,12 +128,87 @@ export function Icon({
         <circle cx="12" cy="12" r="3" />
       </>
     ),
+    "eye-off": (
+      <>
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+        <line x1="1" y1="1" x2="23" y2="23" />
+      </>
+    ),
     pen: (
       <>
         <path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z" />
       </>
     ),
     chevron: <path d="M6 9l6 6 6-6" />,
+    "arrow-up": <path d="M12 19V5M5 12l7-7 7 7" />,
+    "arrow-down": <path d="M12 5v14M19 12l-7 7-7-7" />,
+    copy: (
+      <>
+        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </>
+    ),
+    clipboard: (
+      <>
+        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+        <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+      </>
+    ),
+    "zoom-in": (
+      <>
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        <line x1="11" y1="8" x2="11" y2="14" />
+        <line x1="8" y1="11" x2="14" y2="11" />
+      </>
+    ),
+    "zoom-out": (
+      <>
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        <line x1="8" y1="11" x2="14" y2="11" />
+      </>
+    ),
+    maximize: (
+      <>
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+      </>
+    ),
+    minimize: (
+      <>
+        <path d="M4 14h6v6m10-10h-6V4m0 6l7-7M3 21l7-7" />
+      </>
+    ),
+    palette: (
+      <>
+        <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+        <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+        <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+        <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.563-2.512 5.563-5.563C22 6.5 17.5 2 12 2z" />
+      </>
+    ),
+    type: (
+      <>
+        <polyline points="4 7 4 4 20 4 20 7" />
+        <line x1="9" y1="20" x2="15" y2="20" />
+        <line x1="12" y1="4" x2="12" y2="20" />
+      </>
+    ),
+    sliders: (
+      <>
+        <line x1="4" y1="21" x2="4" y2="14" />
+        <line x1="4" y1="10" x2="4" y2="3" />
+        <line x1="12" y1="21" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12" y2="3" />
+        <line x1="20" y1="21" x2="20" y2="16" />
+        <line x1="20" y1="12" x2="20" y2="3" />
+        <line x1="1" y1="14" x2="7" y2="14" />
+        <line x1="9" y1="8" x2="15" y2="8" />
+        <line x1="17" y1="16" x2="23" y2="16" />
+      </>
+    ),
+    zap: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />,
     user: (
       <>
         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -184,6 +288,26 @@ export function Icon({
     shield: (
       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
     ),
+    help: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </>
+    ),
+    columns: (
+      <>
+        <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7m0-18H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7m0-18v18" />
+      </>
+    ),
+    grid: (
+      <>
+        <rect x="3" y="3" width="7" height="7" />
+        <rect x="14" y="3" width="7" height="7" />
+        <rect x="14" y="14" width="7" height="7" />
+        <rect x="3" y="14" width="7" height="7" />
+      </>
+    ),
   };
 
   return (
@@ -202,25 +326,89 @@ export function Icon({
   );
 }
 
+// ---------------- Toast Context ----------------
+interface Toast {
+  id: string;
+  message: string;
+  type?: "success" | "info" | "error";
+}
+
+interface ToastContextType {
+  showToast: (message: string, type?: "success" | "info" | "error") => void;
+}
+
+const ToastContext = createContext<ToastContextType>({
+  showToast: () => {},
+});
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+
+  const showToast = (message: string, type: "success" | "info" | "error" = "success") => {
+    const id = Math.random().toString(36).slice(2, 9);
+    setToasts((prev) => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3200);
+  };
+
+  return (
+    <ToastContext.Provider value={{ showToast }}>
+      {children}
+      {/* Toast viewport */}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none no-print">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={`pointer-events-auto flex items-center gap-2.5 rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-xl backdrop-blur-md animate-fade-up ${
+              t.type === "error"
+                ? "border-red-200 bg-red-50 text-red-800"
+                : t.type === "info"
+                ? "border-sky-200 bg-sky-50 text-sky-800"
+                : "border-slate-800 bg-slate-900 text-white"
+            }`}
+          >
+            <Icon
+              name={t.type === "error" ? "alert" : t.type === "info" ? "info" : "check-circle"}
+              className="h-4 w-4 shrink-0 text-brand-400"
+            />
+            <span>{t.message}</span>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+export const useToast = () => useContext(ToastContext);
+
+// ---------------- Field & Inputs (Minimalist Light) ----------------
 export function Field({
   label,
+  hint,
   children,
+  className = "",
 }: {
   label: string;
+  hint?: string;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
-        {label}
-      </span>
+    <label className={`block ${className}`}>
+      <div className="mb-1.5 flex items-center justify-between">
+        <span className="block text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+          {label}
+        </span>
+        {hint && <span className="text-[10.5px] text-slate-400 font-normal">{hint}</span>}
+      </div>
       {children}
     </label>
   );
 }
 
 const baseInput =
-  "w-full rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-sm text-zinc-100 shadow-inner outline-none transition placeholder:text-zinc-500 hover:border-white/20 focus:border-brand-400 focus:bg-white/[0.08] focus:ring-4 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-white/[0.03] disabled:text-zinc-500";
+  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
 
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${baseInput} ${props.className || ""}`} />;
@@ -247,12 +435,12 @@ export function Checkbox({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="group inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-300 select-none">
+    <label className="group inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 select-none">
       <span
         className={`grid h-4 w-4 shrink-0 place-items-center rounded-md border transition ${
           checked
-            ? "border-brand-400 bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-glow"
-            : "border-white/20 bg-white/[0.06] group-hover:border-brand-400/60"
+            ? "border-brand-600 bg-brand-600 text-white shadow-xs"
+            : "border-slate-300 bg-white group-hover:border-slate-400"
         }`}
       >
         {checked && <Icon name="check" className="h-3 w-3" />}
@@ -272,42 +460,124 @@ export function Section({
   title,
   desc,
   icon,
+  badge,
+  action,
   children,
 }: {
   title: string;
   desc?: string;
   icon?: ReactNode;
+  badge?: ReactNode;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="animate-fade-up overflow-hidden rounded-2xl glass shadow-card">
-      <header className="flex items-start gap-3 px-5 pt-5 pb-4">
-        {icon && (
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500/25 to-fuchsia-500/20 text-brand-300 ring-1 ring-brand-400/30">
-            {icon}
-          </span>
-        )}
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-white">{title}</h3>
-          {desc && (
-            <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">{desc}</p>
+    <section className="animate-fade-up overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
+      <header className="flex items-start justify-between gap-3 px-5 pt-5 pb-4">
+        <div className="flex items-start gap-3 min-w-0">
+          {icon && (
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
+              {icon}
+            </span>
           )}
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900 truncate">{title}</h3>
+              {badge}
+            </div>
+            {desc && (
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{desc}</p>
+            )}
+          </div>
         </div>
+        {action && <div className="shrink-0">{action}</div>}
       </header>
-      <div className="border-t border-white/[0.06] px-5 pt-4 pb-5">{children}</div>
+      <div className="border-t border-slate-100 px-5 pt-4 pb-5">{children}</div>
     </section>
   );
 }
 
 export function EntryCard({
   children,
+  title,
+  subtitle,
   onRemove,
+  onDuplicate,
+  onMoveUp,
+  onMoveDown,
+  isFirst = false,
+  isLast = false,
 }: {
   children: ReactNode;
+  title?: string;
+  subtitle?: string;
   onRemove?: () => void;
+  onDuplicate?: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
+  isFirst?: boolean;
+  isLast?: boolean;
 }) {
   return (
-    <div className="relative rounded-xl border border-white/10 bg-white/[0.03] p-4 transition hover:border-brand-400/30 hover:bg-white/[0.05] hover:shadow-card">
+    <div className="group relative rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 transition hover:border-slate-300 hover:bg-slate-50 hover:shadow-xs">
+      {(onMoveUp || onMoveDown || onDuplicate || onRemove) && (
+        <div className="mb-3 flex items-center justify-between border-b border-slate-200/70 pb-2.5">
+          <div className="min-w-0">
+            {title && (
+              <h4 className="text-xs font-bold text-slate-800 truncate">
+                {title || "Untitled Entry"}
+              </h4>
+            )}
+            {subtitle && (
+              <p className="text-[11px] text-slate-500 truncate">{subtitle}</p>
+            )}
+          </div>
+          <div className="flex items-center gap-1">
+            {onMoveUp && (
+              <button
+                type="button"
+                disabled={isFirst}
+                onClick={onMoveUp}
+                title="Move up"
+                className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition hover:bg-white hover:text-slate-800 hover:shadow-xs disabled:opacity-20 disabled:hover:bg-transparent"
+              >
+                <Icon name="arrow-up" className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {onMoveDown && (
+              <button
+                type="button"
+                disabled={isLast}
+                onClick={onMoveDown}
+                title="Move down"
+                className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition hover:bg-white hover:text-slate-800 hover:shadow-xs disabled:opacity-20 disabled:hover:bg-transparent"
+              >
+                <Icon name="arrow-down" className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {onDuplicate && (
+              <button
+                type="button"
+                onClick={onDuplicate}
+                title="Duplicate entry"
+                className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition hover:bg-white hover:text-slate-800 hover:shadow-xs"
+              >
+                <Icon name="copy" className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {onRemove && (
+              <button
+                type="button"
+                onClick={onRemove}
+                title="Delete entry"
+                className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+              >
+                <Icon name="trash" className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       {children}
     </div>
   );
@@ -324,9 +594,9 @@ export function AddButton({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-brand-400/40 px-3.5 py-2 text-xs font-semibold text-brand-300 transition hover:border-brand-400 hover:bg-brand-500/10"
+      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.99] shadow-2xs"
     >
-      <Icon name="plus" className="h-3.5 w-3.5" />
+      <Icon name="plus" className="h-3.5 w-3.5 text-slate-500" />
       {children}
     </button>
   );
@@ -343,7 +613,7 @@ export function RemoveButton({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-zinc-400 transition hover:bg-red-500/10 hover:text-red-400"
+      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-red-50 hover:text-red-600"
     >
       <Icon name="trash" className="h-3.5 w-3.5" />
       {label}
@@ -358,24 +628,82 @@ export function Button({
   className = "",
   ...rest
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "outline" | "ghost";
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "danger";
   icon?: IconName;
 }) {
   const variants = {
     primary:
-      "bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-glow hover:from-brand-400 hover:to-brand-500 active:from-brand-600 active:to-brand-700",
+      "bg-slate-900 text-white shadow-xs hover:bg-slate-800 active:bg-slate-950 font-medium",
+    secondary:
+      "bg-brand-50 text-brand-700 border border-brand-200/80 hover:bg-brand-100 active:bg-brand-200",
     outline:
-      "border border-white/10 bg-white/5 text-zinc-200 shadow-sm hover:bg-white/10 active:bg-white/[0.15]",
-    ghost: "text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100 active:bg-white/10",
+      "border border-slate-200 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 active:bg-slate-100",
+    ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200",
+    danger: "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 active:bg-red-200",
   };
   return (
     <button
       type="button"
       {...rest}
-      className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition active:scale-[0.98] ${variants[variant]} ${className}`}
     >
-      {icon && <Icon name={icon} className="h-3.5 w-3.5" />}
+      {icon && <Icon name={icon} className="h-3.5 w-3.5 shrink-0" />}
       {children}
     </button>
+  );
+}
+
+// ---------------- Modal Dialog (Minimalist Light) ----------------
+export function Modal({
+  isOpen,
+  onClose,
+  title,
+  description,
+  children,
+  maxWidth = "max-w-md",
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  children: ReactNode;
+  maxWidth?: string;
+}) {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 no-print">
+      <div
+        className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs transition-opacity animate-fade-in"
+        onClick={onClose}
+      />
+      <div
+        className={`relative z-10 w-full ${maxWidth} overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl animate-scale-in text-slate-900`}
+      >
+        <header className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
+          <div>
+            <h3 className="text-base font-bold text-slate-900">{title}</h3>
+            {description && (
+              <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+            )}
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          >
+            <Icon name="x" className="h-4 w-4" />
+          </button>
+        </header>
+        <div className="p-6">{children}</div>
+      </div>
+    </div>
   );
 }

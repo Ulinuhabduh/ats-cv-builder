@@ -6,14 +6,15 @@ import {
   ExperienceItem,
   EducationItem,
   ProjectItem,
+  SectionId,
 } from "@/lib/types";
 
 // A4 geometry in CSS pixels (1mm = 96/25.4 px).
 const MM = 96 / 25.4;
 const PAGE_H = 297 * MM; // ~1122.5px
-const PAD_Y = 40; // py-10 top + bottom
-const CONTENT_H = PAGE_H - PAD_Y * 2; // usable height inside one page
-const SAFETY = 30; // generous buffer
+const PAD_Y = 38;
+const CONTENT_H = PAGE_H - PAD_Y * 2;
+const SAFETY = 28;
 const LIMIT = CONTENT_H - SAFETY;
 
 function dateRange(start: string, end: string, current: boolean) {
@@ -24,33 +25,66 @@ function dateRange(start: string, end: string, current: boolean) {
 
 interface Block {
   key: string;
-  /** Section titles must not be left alone at the bottom of a page. */
   keepWithNext: boolean;
   node: ReactNode;
 }
 
 /** Single-column, ATS-safe document, auto-paginated into A4 pages. */
 export default function CVDocument({ cv }: { cv: CVData }) {
-  const { template, accentColor: accent } = cv;
+  const {
+    template,
+    accentColor: accent,
+    fontFamily = "serif",
+    density = "normal",
+    fontSize = "md",
+    hiddenSections = [],
+    sectionOrder,
+  } = cv;
+
   const isMinimal = template === "minimal";
   const isModern = template === "modern";
   const isClassic = template === "classic";
   const isAcademic = template === "academic";
-  const fontClass = isClassic || isAcademic ? "font-cv" : "font-cvsans";
+  const isExecutive = template === "executive";
 
-  const headingStyle: React.CSSProperties = isModern
-    ? { color: accent, borderColor: accent }
-    : { color: "#111827", borderColor: "#111827" };
+  // Font family selector
+  let fontClass = "font-cv";
+  if (fontFamily === "sans") fontClass = "font-sans";
+  else if (fontFamily === "modern-sans") fontClass = "font-cvsans";
+  else if (fontFamily === "mono") fontClass = "font-mono";
+  else if (isClassic || isAcademic) fontClass = "font-cv";
+  else fontClass = "font-cvsans";
 
-  // Each block carries its own spacing via padding so heights are exact.
+  // Density spacing helpers
+  const itemPadding =
+    density === "compact"
+      ? "pb-1.5"
+      : density === "spacious"
+      ? "pb-3.5"
+      : "pb-2.5";
+
+  const listSpacing =
+    density === "compact"
+      ? "space-y-0"
+      : density === "spacious"
+      ? "space-y-1"
+      : "space-y-0.5";
+
+  const headingStyle: React.CSSProperties =
+    isModern || isExecutive
+      ? { color: accent, borderColor: accent }
+      : { color: "#111827", borderColor: "#111827" };
+
   const SectionTitle = ({ children }: { children: string }) => (
     <h2
       className={`text-[12px] font-bold uppercase ${
         isAcademic
-          ? "pt-3 pb-0.5 tracking-normal border-b-2"
+          ? "pt-2.5 pb-0.5 tracking-normal border-b-2"
           : isMinimal
-          ? "pt-3 pb-1 tracking-wide border-0"
-          : "pt-3 pb-1 tracking-wide border-b"
+          ? "pt-2.5 pb-1 tracking-wide border-0 text-gray-800"
+          : isExecutive
+          ? "pt-3 pb-1 tracking-wider border-b-2"
+          : "pt-2.5 pb-1 tracking-wide border-b"
       }`}
       style={headingStyle}
     >
@@ -58,10 +92,6 @@ export default function CVDocument({ cv }: { cv: CVData }) {
     </h2>
   );
 
-  /** Two-row entry header used by Academic template:
-   *  line 1: BOLD UPPERCASE left, location right
-   *  line 2: italic role left, date range right
-   */
   const academicEntryHeader = (
     primary: string,
     secondary: string,
@@ -90,19 +120,37 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
   const renderExperience = (e: ExperienceItem) =>
     isAcademic ? (
-      <div className="pb-2.5">
+      <div className={itemPadding}>
         {academicEntryHeader(
           e.company,
           e.position,
           e.location,
           dateRange(e.startDate, e.endDate, e.current)
         )}
-        <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[11.5px] leading-snug text-gray-800">
+        <ul className={`mt-0.5 list-disc ${listSpacing} pl-4 text-[11.5px] leading-snug text-gray-800`}>
+          {e.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
+        </ul>
+      </div>
+    ) : isExecutive ? (
+      <div className={itemPadding}>
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="text-[12px] font-bold text-gray-950">
+            {e.position}
+            {e.company && <span className="font-semibold text-gray-700"> | {e.company}</span>}
+          </div>
+          <span className="whitespace-nowrap text-[10.5px] font-medium text-gray-600">
+            {dateRange(e.startDate, e.endDate, e.current)}
+          </span>
+        </div>
+        {e.location && (
+          <div className="text-[10.5px] text-gray-600 font-medium">{e.location}</div>
+        )}
+        <ul className={`mt-1 list-disc ${listSpacing} pl-4 text-[11.5px] leading-relaxed text-gray-800`}>
           {e.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
         </ul>
       </div>
     ) : (
-      <div className="pb-2.5">
+      <div className={itemPadding}>
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[12px] font-semibold text-gray-900">
             {e.position}
@@ -115,7 +163,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
         {e.location && (
           <div className="text-[10.5px] italic text-gray-500">{e.location}</div>
         )}
-        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11.5px] leading-relaxed text-gray-700">
+        <ul className={`mt-1 list-disc ${listSpacing} pl-4 text-[11.5px] leading-relaxed text-gray-700`}>
           {e.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
         </ul>
       </div>
@@ -123,7 +171,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
   const renderEducation = (e: EducationItem) =>
     isAcademic ? (
-      <div className="pb-1.5">
+      <div className={itemPadding}>
         {academicEntryHeader(
           e.school,
           [e.degree, e.field].filter(Boolean).join(", "),
@@ -131,11 +179,11 @@ export default function CVDocument({ cv }: { cv: CVData }) {
           dateRange(e.startDate, e.endDate, false)
         )}
         {e.gpa && (
-          <div className="text-[11px] text-gray-700">GPA: {e.gpa}</div>
+          <div className="text-[11px] text-gray-700 font-medium">GPA: {e.gpa}</div>
         )}
       </div>
     ) : (
-      <div className="pb-1.5">
+      <div className={itemPadding}>
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[12px] font-semibold text-gray-900">
             {e.school}
@@ -146,21 +194,21 @@ export default function CVDocument({ cv }: { cv: CVData }) {
         </div>
         <div className="text-[11px] text-gray-700">
           {[e.degree, e.field].filter(Boolean).join(" - ")}
-          {e.gpa && <span className="text-gray-500"> · GPA {e.gpa}</span>}
+          {e.gpa && <span className="text-gray-500 font-medium"> · GPA {e.gpa}</span>}
         </div>
       </div>
     );
 
   const renderProject = (pr: ProjectItem) =>
     isAcademic ? (
-      <div className="pb-2">
+      <div className={itemPadding}>
         {academicEntryHeader(pr.name, pr.tech, pr.link, "")}
-        <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[11.5px] leading-snug text-gray-800">
+        <ul className={`mt-0.5 list-disc ${listSpacing} pl-4 text-[11.5px] leading-snug text-gray-800`}>
           {pr.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
         </ul>
       </div>
     ) : (
-      <div className="pb-2">
+      <div className={itemPadding}>
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[12px] font-semibold text-gray-900">
             {pr.name}
@@ -172,7 +220,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
             <span className="text-[10.5px] text-gray-500">{pr.link}</span>
           )}
         </div>
-        <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-[11.5px] leading-relaxed text-gray-700">
+        <ul className={`mt-0.5 list-disc ${listSpacing} pl-4 text-[11.5px] leading-relaxed text-gray-700`}>
           {pr.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
         </ul>
       </div>
@@ -186,7 +234,6 @@ export default function CVDocument({ cv }: { cv: CVData }) {
     (pub) => pub.title.trim() || pub.authors.trim() || pub.venue.trim()
   );
 
-  // Filter out entries that are completely empty (all meaningful fields are blank)
   const hasContent = (e: ExperienceItem) =>
     e.position.trim() || e.company.trim() || e.location.trim() || e.bullets.some((b) => b.trim());
   const hasEduContent = (e: EducationItem) =>
@@ -199,11 +246,11 @@ export default function CVDocument({ cv }: { cv: CVData }) {
   const prjItems = cv.projects.filter(hasProjectContent);
   const leadItems = cv.leadership.filter(hasContent);
 
-  // ---- Build the ordered list of blocks ----
+  // ---- Build the ordered list of blocks dynamically ----
   const blocks = useMemo<Block[]>(() => {
     const list: Block[] = [];
 
-    // ---- Header ----
+    // Header Block
     list.push({
       key: "header",
       keepWithNext: false,
@@ -216,6 +263,28 @@ export default function CVDocument({ cv }: { cv: CVData }) {
             {[p.email, p.phone, p.location, p.website, p.linkedin]
               .filter(Boolean)
               .join("  |  ")}
+          </div>
+        </header>
+      ) : isExecutive ? (
+        <header className="pb-2.5">
+          <div className="flex items-end justify-between border-b pb-2" style={{ borderColor: accent }}>
+            <div>
+              <h1 className="text-[26px] font-extrabold uppercase tracking-tight text-gray-950">
+                {p.fullName}
+              </h1>
+              {p.title && (
+                <div className="text-[13px] font-semibold tracking-wide" style={{ color: accent }}>
+                  {p.title}
+                </div>
+              )}
+            </div>
+            <div className="text-right text-[10.5px] leading-tight text-gray-600">
+              {[p.email, p.phone, p.location, p.website, p.linkedin]
+                .filter(Boolean)
+                .map((it, i) => (
+                  <div key={i}>{it}</div>
+                ))}
+            </div>
           </div>
         </header>
       ) : (
@@ -255,205 +324,239 @@ export default function CVDocument({ cv }: { cv: CVData }) {
         node: <SectionTitle>{title}</SectionTitle>,
       });
 
-    // ---- Summary ----
-    if (cv.summary.trim()) {
-      addSection("summary", "Summary");
-      list.push({
-        key: "summary",
-        keepWithNext: false,
-        node: (
-          <p className="pb-2 text-[11.5px] leading-relaxed text-gray-800">
-            {cv.summary}
-          </p>
-        ),
-      });
-    }
+    const defaultOrder: SectionId[] = isAcademic
+      ? [
+          "summary",
+          "education",
+          "experience",
+          "projects",
+          "leadership",
+          "publications",
+          "skills",
+          "certifications",
+          "awards",
+          "memberships",
+          "languages",
+        ]
+      : [
+          "summary",
+          "experience",
+          "education",
+          "skills",
+          "projects",
+          "certifications",
+          "leadership",
+          "publications",
+          "awards",
+          "memberships",
+          "languages",
+        ];
 
-    // ---- Education (Academic template puts this first under name) ----
-    if (isAcademic && eduItems.length > 0) {
-      addSection("edu", "Academic");
-      eduItems.forEach((e) =>
-        list.push({
-          key: `edu_${e.id}`,
-          keepWithNext: false,
-          node: renderEducation(e),
-        })
-      );
-    }
+    const activeOrder =
+      sectionOrder && sectionOrder.length > 0 ? sectionOrder : defaultOrder;
 
-    // ---- Experience ----
-    if (expItems.length > 0) {
-      addSection("exp", isAcademic ? "Professional Experience" : "Work Experience");
-      expItems.forEach((e) =>
-        list.push({
-          key: `exp_${e.id}`,
-          keepWithNext: false,
-          node: renderExperience(e),
-        })
-      );
-    }
+    activeOrder.forEach((secId) => {
+      if (hiddenSections.includes(secId)) return;
 
-    // ---- Projects ----
-    if (prjItems.length > 0) {
-      addSection("prj", "Projects");
-      prjItems.forEach((pr) =>
-        list.push({
-          key: `prj_${pr.id}`,
-          keepWithNext: false,
-          node: renderProject(pr),
-        })
-      );
-    }
+      switch (secId) {
+        case "summary":
+          if (cv.summary.trim()) {
+            addSection("summary", "Summary");
+            list.push({
+              key: "summary",
+              keepWithNext: false,
+              node: (
+                <p className="pb-2 text-[11.5px] leading-relaxed text-gray-800">
+                  {cv.summary}
+                </p>
+              ),
+            });
+          }
+          break;
 
-    // ---- Leadership ----
-    if (leadItems.length > 0) {
-      addSection("lead", "Leadership");
-      leadItems.forEach((e) =>
-        list.push({
-          key: `lead_${e.id}`,
-          keepWithNext: false,
-          node: renderExperience(e),
-        })
-      );
-    }
+        case "education":
+          if (eduItems.length > 0) {
+            addSection("edu", isAcademic ? "Academic Background" : "Education");
+            eduItems.forEach((e) =>
+              list.push({
+                key: `edu_${e.id}`,
+                keepWithNext: false,
+                node: renderEducation(e),
+              })
+            );
+          }
+          break;
 
-    // ---- Education (non-academic templates place this later) ----
-    if (!isAcademic && eduItems.length > 0) {
-      addSection("edu", "Education");
-      eduItems.forEach((e) =>
-        list.push({
-          key: `edu_${e.id}`,
-          keepWithNext: false,
-          node: renderEducation(e),
-        })
-      );
-    }
+        case "experience":
+          if (expItems.length > 0) {
+            addSection("exp", isAcademic ? "Professional Experience" : "Work Experience");
+            expItems.forEach((e) =>
+              list.push({
+                key: `exp_${e.id}`,
+                keepWithNext: false,
+                node: renderExperience(e),
+              })
+            );
+          }
+          break;
 
-    // ---- Publications ----
-    if (publications.length > 0) {
-      addSection("pub", "Publications");
-      list.push({
-        key: "pub",
-        keepWithNext: false,
-        node: (
-          <ol className="list-decimal space-y-1 pl-4 pb-2 text-[11.5px] leading-snug text-gray-800">
-            {publications.map((pub) => {
-              const meta = [pub.venue, pub.year].filter(Boolean).join(", ");
-              return (
-                <li key={pub.id}>
-                  {pub.authors && <span>{pub.authors}. </span>}
-                  <span className="italic">{pub.title}</span>
-                  {meta && <span>. {meta}</span>}
-                  {pub.link && (
-                    <span className="text-gray-500"> — {pub.link}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        ),
-      });
-    }
+        case "skills":
+          if (skills.length > 0) {
+            addSection("skills", "Technical Skills");
+            list.push({
+              key: "skills",
+              keepWithNext: false,
+              node: (
+                <div className="pb-2 text-[11.5px] leading-relaxed text-gray-800 space-y-0.5">
+                  {skills.map((s) => (
+                    <div key={s.id} className="flex flex-wrap items-baseline gap-1">
+                      <span className="font-semibold text-gray-900">{s.name}:</span>
+                      <span className="text-gray-700">{s.technologies || "—"}</span>
+                    </div>
+                  ))}
+                </div>
+              ),
+            });
+          }
+          break;
 
-    // ---- Skills ----
-    if (skills.length > 0) {
-      addSection("skills", "Technical Skills");
-      list.push({
-        key: "skills",
-        keepWithNext: false,
-        node: (
-          <p className="pb-2 text-[11.5px] leading-relaxed text-gray-800">
-            {skills
-              .map((s) =>
-                s.technologies.trim()
-                  ? `${s.name.trim()} (${s.technologies.trim()})`
-                  : s.name.trim()
-              )
-              .join(", ")}
-          </p>
-        ),
-      });
-    }
+        case "projects":
+          if (prjItems.length > 0) {
+            addSection("prj", "Key Projects");
+            prjItems.forEach((pr) =>
+              list.push({
+                key: `prj_${pr.id}`,
+                keepWithNext: false,
+                node: renderProject(pr),
+              })
+            );
+          }
+          break;
 
-    // ---- Certifications ----
-    if (cv.certifications.length > 0) {
-      addSection("cert", "Certifications");
-      list.push({
-        key: "cert",
-        keepWithNext: false,
-        node: (
-          <ul className="space-y-0.5 pb-2 text-[11.5px] text-gray-800">
-            {cv.certifications.map((c) => (
-              <li key={c.id}>
-                <span className="font-medium">{c.name}</span>
-                {c.issuer && <span className="text-gray-500"> — {c.issuer}</span>}
-                {c.date && <span className="text-gray-500"> ({c.date})</span>}
-              </li>
-            ))}
-          </ul>
-        ),
-      });
-    }
+        case "certifications":
+          if (cv.certifications.length > 0) {
+            addSection("cert", "Certifications");
+            list.push({
+              key: "cert",
+              keepWithNext: false,
+              node: (
+                <ul className="space-y-0.5 pb-2 text-[11.5px] text-gray-800">
+                  {cv.certifications.map((c) => (
+                    <li key={c.id}>
+                      <span className="font-semibold text-gray-900">{c.name}</span>
+                      {c.issuer && <span className="text-gray-600"> — {c.issuer}</span>}
+                      {c.date && <span className="text-gray-500"> ({c.date})</span>}
+                    </li>
+                  ))}
+                </ul>
+              ),
+            });
+          }
+          break;
 
-    // ---- Honors & Awards ----
-    if (awards.length > 0) {
-      addSection("awards", "Honors & Awards");
-      list.push({
-        key: "awards",
-        keepWithNext: false,
-        node: (
-          <ul className="list-disc space-y-0.5 pb-2 pl-4 text-[11.5px] leading-relaxed text-gray-800">
-            {awards.map((a, i) => (
-              <li key={i}>{a}</li>
-            ))}
-          </ul>
-        ),
-      });
-    }
+        case "leadership":
+          if (leadItems.length > 0) {
+            addSection("lead", "Leadership & Volunteering");
+            leadItems.forEach((e) =>
+              list.push({
+                key: `lead_${e.id}`,
+                keepWithNext: false,
+                node: renderExperience(e),
+              })
+            );
+          }
+          break;
 
-    // ---- Memberships ----
-    if (memberships.length > 0) {
-      addSection("memb", "Memberships");
-      list.push({
-        key: "memb",
-        keepWithNext: false,
-        node: (
-          <ul className="space-y-0.5 pb-2 text-[11.5px] text-gray-800">
-            {memberships.map((m, i) => (
-              <li key={i}>{m}</li>
-            ))}
-          </ul>
-        ),
-      });
-    }
+        case "publications":
+          if (publications.length > 0) {
+            addSection("pub", "Publications & Research");
+            list.push({
+              key: "pub",
+              keepWithNext: false,
+              node: (
+                <ol className="list-decimal space-y-1 pl-4 pb-2 text-[11.5px] leading-snug text-gray-800">
+                  {publications.map((pub) => {
+                    const meta = [pub.venue, pub.year].filter(Boolean).join(", ");
+                    return (
+                      <li key={pub.id}>
+                        {pub.authors && <span>{pub.authors}. </span>}
+                        <span className="italic">{pub.title}</span>
+                        {meta && <span>. {meta}</span>}
+                        {pub.link && (
+                          <span className="text-gray-500"> — {pub.link}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              ),
+            });
+          }
+          break;
 
-    // ---- Languages ----
-    if (cv.languages.filter((l) => l.name.trim()).length > 0) {
-      addSection("lang", "Languages");
-      list.push({
-        key: "lang",
-        keepWithNext: false,
-        node: (
-          <p className="pb-2 text-[11.5px] text-gray-800">
-            {cv.languages
-              .filter((l) => l.name.trim())
-              .map((l) => (l.level ? `${l.name} (${l.level})` : l.name))
-              .join(", ")}
-          </p>
-        ),
-      });
-    }
+        case "awards":
+          if (awards.length > 0) {
+            addSection("awards", "Honors & Awards");
+            list.push({
+              key: "awards",
+              keepWithNext: false,
+              node: (
+                <ul className="list-disc space-y-0.5 pb-2 pl-4 text-[11.5px] leading-relaxed text-gray-800">
+                  {awards.map((a, i) => (
+                    <li key={i}>{a}</li>
+                  ))}
+                </ul>
+              ),
+            });
+          }
+          break;
+
+        case "memberships":
+          if (memberships.length > 0) {
+            addSection("memb", "Memberships & Affiliations");
+            list.push({
+              key: "memb",
+              keepWithNext: false,
+              node: (
+                <ul className="space-y-0.5 pb-2 text-[11.5px] text-gray-800">
+                  {memberships.map((m, i) => (
+                    <li key={i}>{m}</li>
+                  ))}
+                </ul>
+              ),
+            });
+          }
+          break;
+
+        case "languages":
+          if (cv.languages.filter((l) => l.name.trim()).length > 0) {
+            addSection("lang", "Languages");
+            list.push({
+              key: "lang",
+              keepWithNext: false,
+              node: (
+                <p className="pb-2 text-[11.5px] text-gray-800">
+                  {cv.languages
+                    .filter((l) => l.name.trim())
+                    .map((l) => (l.level ? `${l.name} (${l.level})` : l.name))
+                    .join("  •  ")}
+                </p>
+              ),
+            });
+          }
+          break;
+      }
+    });
 
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cv, accent, isModern, isMinimal, isAcademic]);
+  }, [cv, accent, isModern, isMinimal, isAcademic, isExecutive, hiddenSections, density, sectionOrder]);
 
-  // ---- Measure block heights, then pack into pages ----
+  // Measure block heights, then pack into pages
   const measureRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [pages, setPages] = useState<number[][] | null>(null);
-  const signature = JSON.stringify(cv);
+  const signature = JSON.stringify({ cv, hiddenSections, density, fontSize, fontFamily, sectionOrder });
 
-  // Reset pages when CV data changes
   const prevSignature = useRef(signature);
   if (prevSignature.current !== signature) {
     prevSignature.current = signature;
@@ -461,14 +564,9 @@ export default function CVDocument({ cv }: { cv: CVData }) {
   }
 
   useLayoutEffect(() => {
-    // Measure all blocks first
     const heights = blocks.map((_, i) => measureRefs.current[i]?.offsetHeight ?? 0);
-
-    // Only paginate if all blocks have been measured (non-zero)
     const allMeasured = heights.every((h) => h > 0);
-    if (!allMeasured) {
-      return; // not ready yet
-    }
+    if (!allMeasured) return;
 
     const result: number[][] = [[]];
     let cur = 0;
@@ -478,8 +576,6 @@ export default function CVDocument({ cv }: { cv: CVData }) {
       const b = blocks[i];
       const h = heights[i];
 
-      // For section titles (keepWithNext), look ahead to find the FULL section height.
-      // A "section" = title + all consecutive blocks until the next keepWithNext block.
       let sectionHeight = h;
       if (b.keepWithNext) {
         for (let j = i + 1; j < blocks.length; j++) {
@@ -488,24 +584,18 @@ export default function CVDocument({ cv }: { cv: CVData }) {
         }
       }
 
-      // Check if adding this block (or entire section for titles) would overflow.
       const wouldOverflow = used + sectionHeight > LIMIT;
 
       if (wouldOverflow && result[cur].length > 0) {
-        // Start a new page
         result.push([]);
         cur++;
         used = 0;
       }
 
-      // If this is a section title and the whole section doesn't fit on an EMPTY page,
-      // it means the section is larger than one page — just add it anyway and let
-      // the next iterations split it naturally.
       result[cur].push(i);
       used += h;
     }
 
-    // Remove empty trailing pages
     while (result.length > 1 && result[result.length - 1].length === 0) {
       result.pop();
     }
@@ -515,10 +605,11 @@ export default function CVDocument({ cv }: { cv: CVData }) {
   }, [signature, template]);
 
   const sheetClass = `cv-sheet cv-page ${fontClass} text-[#1f2937]`;
+  const resolvedPages = pages ?? [blocks.map((_, i) => i)];
 
   return (
     <div className="cv-pages flex flex-col items-center gap-6">
-      {/* Hidden measurer - positioned off-screen so browser computes full layout */}
+      {/* Hidden measurer */}
       <div
         aria-hidden
         style={{
@@ -545,18 +636,26 @@ export default function CVDocument({ cv }: { cv: CVData }) {
         </div>
       </div>
 
-      {/* Visible paginated pages (fallback before measuring; guards stale indices) */}
-      {(pages ?? [blocks.map((_, i) => i)]).map((idxs, pageIdx) => {
+      {/* Visible paginated pages */}
+      {resolvedPages.map((idxs, pageIdx) => {
         const valid = idxs.filter((i) => blocks[i]);
         if (valid.length === 0) return null;
         return (
           <div key={pageIdx} className={sheetClass}>
-            <div className="px-12 py-10">
-              {valid.map((i) => (
-                <div key={blocks[i].key} className="cv-block">
-                  {blocks[i].node}
+            <div className="px-12 py-9 flex flex-col min-h-[297mm] justify-between">
+              <div>
+                {valid.map((i) => (
+                  <div key={blocks[i].key} className="cv-block">
+                    {blocks[i].node}
+                  </div>
+                ))}
+              </div>
+              {/* Page Number indicator */}
+              {resolvedPages.length > 1 && (
+                <div className="mt-4 pt-2 border-t border-gray-200 text-center text-[9.5px] text-gray-400 select-none">
+                  Page {pageIdx + 1} of {resolvedPages.length}
                 </div>
-              ))}
+              )}
             </div>
           </div>
         );

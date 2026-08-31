@@ -3,7 +3,9 @@
 @tailwind utilities;
 
 :root {
-  --page-bg: #0a0a12;
+  --page-bg: #f8fafc;
+  --panel-bg: #ffffff;
+  --border-subtle: #e2e8f0;
 }
 
 html,
@@ -13,51 +15,50 @@ body {
 
 body {
   background: var(--page-bg);
-  color: #e4e4e7;
+  color: #0f172a;
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: rgba(129, 140, 248, 0.4);
-  color: #fff;
+  background: rgba(99, 102, 241, 0.2);
+  color: #0f172a;
 }
 
 :focus-visible {
-  outline: 2px solid #818cf8;
+  outline: 2px solid #6366f1;
   outline-offset: 2px;
 }
 
-/* Frosted glass panel */
+/* Minimalist Frosted Glass Panel */
 .glass {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  backdrop-filter: blur(16px);
 }
 
-/* Dotted, glowing canvas behind the live preview. */
+/* Subtle architectural dot grid behind the live preview */
 .preview-bg {
-  background-color: #0b0b14;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
-    radial-gradient(1100px 600px at 70% -10%, rgba(99, 102, 241, 0.15), transparent 60%),
-    radial-gradient(900px 500px at 15% 110%, rgba(168, 85, 247, 0.1), transparent 60%);
-  background-size: 24px 24px, 100% 100%, 100% 100%;
+  background-color: #f1f5f9;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.28) 1.2px, transparent 1.2px),
+    radial-gradient(900px 500px at 50% 0%, rgba(99, 102, 241, 0.04), transparent 60%);
+  background-size: 20px 20px, 100% 100%;
 }
 
-/* Preview scaling: center the transform origin so scaled content doesn't clip. */
+/* Preview scaling */
 .preview-scale {
   transform-origin: top center;
 }
 
-/* The CV sheet is sized to A4 so the on-screen preview matches the PDF. */
+/* A4 Sheet Geometry in Light Paper Style */
 .cv-sheet {
   width: 210mm;
-  background: #fff;
+  background: #ffffff;
   margin: 0 auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.06);
 }
 
-/* Each page should be exactly A4 height for consistent preview. */
+/* A4 Height */
 .cv-page {
   min-height: 297mm;
   position: relative;
@@ -69,25 +70,24 @@ body {
   break-after: auto;
 }
 
-/* Never split an entry across a page boundary (safety net for pagination). */
+/* Block boundary safety */
 .cv-block {
   break-inside: avoid;
   page-break-inside: avoid;
 }
 
-/* Section titles: never break after, so they stay with their content. */
+/* Section titles */
 .cv-block h2 {
   break-after: avoid-page;
   page-break-after: avoid;
   margin-top: 0.5rem;
 }
 
-/* First block on a page should not have top margin. */
 .cv-page > div > .cv-block:first-child {
   margin-top: 0;
 }
 
-/* ---- Print: only the CV sheet, full bleed, selectable text ---- */
+/* ---- Print: clean vector rendering ---- */
 @media print {
   @page {
     size: A4;
@@ -97,19 +97,16 @@ body {
   body {
     height: auto !important;
     overflow: visible !important;
-    background: #fff;
+    background: #ffffff;
     color: #1f2937;
   }
 
-  /* The app root is h-screen + overflow-hidden on screen; unclip it in print
-     so multi-page CVs aren't cut off after the first page. */
   .print-root {
     display: block !important;
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;
   }
-  /* Re-show only the non-no-print children for layout. */
   .print-root > :not(.no-print),
   .print-root > * > :not(.no-print),
   .print-root > * > * > :not(.no-print) {
@@ -137,8 +134,6 @@ body {
     margin: 0 !important;
     min-height: auto !important;
   }
-  /* Let the browser paginate naturally - don't force page breaks.
-     The cv-block class handles break-inside: avoid. */
   .cv-page {
     break-after: auto !important;
     page-break-after: auto !important;
@@ -146,12 +141,9 @@ body {
     overflow: visible !important;
   }
 
-  /* ============================================
-     FINAL RULES: hide no-print elements.
-     These MUST be last for highest cascade priority.
-     ============================================ */
   .print-root .no-print,
   header.no-print,
+  footer.no-print,
   p.no-print,
   div.no-print,
   input.no-print,
@@ -161,28 +153,27 @@ body {
   .no-print * {
     display: none !important;
   }
-  /* Also hide file inputs (they can appear outside .no-print containers). */
   input[type="file"] {
     display: none !important;
   }
 }
 
-/* slim scrollbars */
+/* Minimalist slim scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
 }
 *::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 *::-webkit-scrollbar-track {
   background: transparent;
 }
 *::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
-  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 6px;
 }
 *::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: rgba(148, 163, 184, 0.55);
 }

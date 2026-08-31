@@ -66,7 +66,24 @@ export interface SkillItem {
   technologies: string; // comma-separated, e.g. "Django, PyTorch, Flask"
 }
 
-export type TemplateId = "classic" | "modern" | "minimal" | "academic";
+export type TemplateId = "classic" | "modern" | "minimal" | "academic" | "executive";
+export type FontFamily = "serif" | "sans" | "modern-sans" | "mono";
+export type SpacingDensity = "compact" | "normal" | "spacious";
+export type DocumentFontSize = "sm" | "md" | "lg";
+
+export type SectionId =
+  | "personal"
+  | "summary"
+  | "experience"
+  | "education"
+  | "skills"
+  | "projects"
+  | "certifications"
+  | "leadership"
+  | "publications"
+  | "awards"
+  | "memberships"
+  | "languages";
 
 export interface CVData {
   personal: Personal;
@@ -85,4 +102,9 @@ export interface CVData {
   memberships: string[];
   template: TemplateId;
   accentColor: string;
+  fontFamily?: FontFamily;
+  density?: SpacingDensity;
+  fontSize?: DocumentFontSize;
+  sectionOrder?: SectionId[];
+  hiddenSections?: SectionId[];
 }

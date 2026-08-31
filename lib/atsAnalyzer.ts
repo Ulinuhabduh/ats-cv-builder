@@ -1,4 +1,4 @@
-import { CVData } from "./types";
+import { CVData, SectionId } from "./types";
 
 export interface CheckResult {
   id: string;
@@ -6,6 +6,8 @@ export interface CheckResult {
   passed: boolean;
   weight: number;
   hint: string;
+  sectionId: SectionId;
+  category: "Contact" | "Summary" | "Experience" | "Skills" | "Education" | "Completeness";
 }
 
 export interface KeywordResult {
@@ -14,17 +16,28 @@ export interface KeywordResult {
   coverage: number; // 0-100
 }
 
+export interface CVStats {
+  wordCount: number;
+  bulletCount: number;
+  actionVerbBulletsCount: number;
+  metricBulletsCount: number;
+  skillsCount: number;
+  experienceCount: number;
+}
+
 export interface ATSReport {
   score: number; // 0-100
   checks: CheckResult[];
   keywords: KeywordResult | null;
+  stats: CVStats;
 }
 
 // Common strong action verbs (EN + ID) used to detect impactful bullet writing.
-const ACTION_VERBS = [
+export const ACTION_VERBS = [
   "led", "built", "created", "designed", "developed", "improved", "increased",
   "reduced", "managed", "launched", "implemented", "optimized", "delivered",
   "achieved", "automated", "migrated", "mentored", "drove", "spearheaded",
+  "architected", "engineered", "scaled", "streamlined", "transformed", "boosted",
   "memimpin", "membangun", "membuat", "merancang", "mengembangkan", "meningkatkan",
   "mengurangi", "mengelola", "meluncurkan", "menerapkan", "mengoptimasi",
   "mengoptimalkan", "menghasilkan", "mencapai", "mengotomasi", "membimbing",
@@ -39,23 +52,12 @@ const STOPWORDS = new Set([
   "a", "an", "of", "to", "in", "on", "as", "is", "at", "by", "or", "be",
 ]);
 
-function countBullets(cv: CVData): number {
-  const exp = cv.experience.reduce(
-    (n, e) => n + e.bullets.filter((b) => b.trim()).length,
-    0
-  );
-  const proj = cv.projects.reduce(
-    (n, p) => n + p.bullets.filter((b) => b.trim()).length,
-    0
-  );
-  return exp + proj;
-}
-
-function allBulletsText(cv: CVData): string {
-  const lines: string[] = [];
-  cv.experience.forEach((e) => e.bullets.forEach((b) => lines.push(b)));
-  cv.projects.forEach((p) => p.bullets.forEach((b) => lines.push(b)));
-  return lines.join(" ").toLowerCase();
+function getAllBullets(cv: CVData): string[] {
+  const list: string[] = [];
+  cv.experience.forEach((e) => e.bullets.forEach((b) => b.trim() && list.push(b.trim())));
+  cv.projects.forEach((p) => p.bullets.forEach((b) => b.trim() && list.push(b.trim())));
+  cv.leadership.forEach((l) => l.bullets.forEach((b) => b.trim() && list.push(b.trim())));
+  return list;
 }
 
 export function plainText(cv: CVData): string {
@@ -69,6 +71,10 @@ export function plainText(cv: CVData): string {
     ...cv.projects.flatMap((pr) => [pr.name, pr.tech, ...pr.bullets]),
     ...cv.certifications.flatMap((c) => [c.name, c.issuer]),
     ...cv.languages.flatMap((l) => [l.name, l.level]),
+    ...cv.leadership.flatMap((lead) => [lead.position, lead.company, lead.location, ...lead.bullets]),
+    ...cv.publications.flatMap((pub) => [pub.title, pub.venue, pub.authors]),
+    ...cv.awards,
+    ...cv.memberships,
   ];
   return parts.filter(Boolean).join(" ");
 }
@@ -88,7 +94,7 @@ export function analyzeKeywords(cv: CVData, jd: string): KeywordResult | null {
   tokens.forEach((t) => freq.set(t, (freq.get(t) || 0) + 1));
   const keywords = Array.from(freq.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 25)
+    .slice(0, 30)
     .map(([w]) => w);
 
   const haystack = plainText(cv).toLowerCase();
@@ -108,11 +114,31 @@ export function analyzeKeywords(cv: CVData, jd: string): KeywordResult | null {
 
 export function analyzeCV(cv: CVData, jd: string): ATSReport {
   const p = cv.personal;
-  const bulletText = allBulletsText(cv);
-  const hasActionVerb = ACTION_VERBS.some((v) => bulletText.includes(v));
-  const hasNumbers = /\d/.test(bulletText);
-  const bulletCount = countBullets(cv);
+  const allBullets = getAllBullets(cv);
+  const bulletCount = allBullets.length;
+
+  const actionVerbBullets = allBullets.filter((b) => {
+    const firstWord = b.split(/\s+/)[0]?.toLowerCase().replace(/[^a-z]/g, "") || "";
+    return ACTION_VERBS.includes(firstWord) || ACTION_VERBS.some((v) => b.toLowerCase().includes(v));
+  });
+
+  const metricBullets = allBullets.filter((b) =>
+    /\d+|%|\$|€|£|k\b|m\b|x\b/i.test(b)
+  );
+
+  const rawText = plainText(cv);
+  const wordCount = rawText.split(/\s+/).filter(Boolean).length;
   const summaryWords = cv.summary.trim().split(/\s+/).filter(Boolean).length;
+  const validSkills = cv.skills.filter((s) => s.name.trim().length > 0);
+
+  const stats: CVStats = {
+    wordCount,
+    bulletCount,
+    actionVerbBulletsCount: actionVerbBullets.length,
+    metricBulletsCount: metricBullets.length,
+    skillsCount: validSkills.length,
+    experienceCount: cv.experience.length,
+  };
 
   const checks: CheckResult[] = [
     {
@@ -120,91 +146,117 @@ export function analyzeCV(cv: CVData, jd: string): ATSReport {
       label: "Full name provided",
       passed: p.fullName.trim().length > 0,
       weight: 6,
-      hint: "Add your full name at the top.",
+      hint: "Add your full name prominently at the top of your resume.",
+      sectionId: "personal",
+      category: "Contact",
     },
     {
       id: "title",
-      label: "Job title / target role",
+      label: "Target job title headline",
       passed: p.title.trim().length > 0,
       weight: 6,
-      hint: "Add a role headline (e.g. 'Frontend Developer') to stay relevant to the job.",
+      hint: "Add a clear job headline (e.g. 'Senior Frontend Engineer') matching your target role.",
+      sectionId: "personal",
+      category: "Contact",
     },
     {
       id: "email",
-      label: "Valid email",
+      label: "Professional email address",
       passed: EMAIL_RE.test(p.email.trim()),
       weight: 8,
-      hint: "Use a valid, professional email address.",
+      hint: "Use a clean, professional email (e.g. name@domain.com).",
+      sectionId: "personal",
+      category: "Contact",
     },
     {
       id: "phone",
-      label: "Phone number",
+      label: "Contact phone number",
       passed: p.phone.replace(/\D/g, "").length >= 8,
       weight: 6,
-      hint: "Add a phone number you can be reached at.",
+      hint: "Include an international reachable phone number with country code.",
+      sectionId: "personal",
+      category: "Contact",
     },
     {
       id: "location",
-      label: "Location",
+      label: "City & country location",
       passed: p.location.trim().length > 0,
       weight: 4,
-      hint: "Add your city / location.",
+      hint: "Add your location (e.g. 'Jakarta, Indonesia' or 'San Francisco, CA').",
+      sectionId: "personal",
+      category: "Contact",
     },
     {
       id: "summary",
-      label: "Professional summary (30–80 words)",
-      passed: summaryWords >= 25 && summaryWords <= 90,
+      label: "Impactful summary (25–90 words)",
+      passed: summaryWords >= 25 && summaryWords <= 95,
       weight: 10,
-      hint: "Write a 2–4 sentence summary of your key skills & achievements.",
+      hint: `Current summary has ${summaryWords} words. Aim for 30–80 words summarizing your core strengths & quantified impact.`,
+      sectionId: "summary",
+      category: "Summary",
     },
     {
       id: "experience",
-      label: "At least 1 work experience",
+      label: "Work experience entries",
       passed: cv.experience.length > 0,
       weight: 12,
-      hint: "Add relevant work experience or internships.",
+      hint: "Add relevant work experience or internships with responsibilities.",
+      sectionId: "experience",
+      category: "Experience",
     },
     {
       id: "bullets",
-      label: "Enough achievement bullets (≥ 3)",
+      label: "Sufficient achievement bullets (≥ 3)",
       passed: bulletCount >= 3,
       weight: 10,
-      hint: "Describe responsibilities & achievements as bullet points.",
+      hint: `You currently have ${bulletCount} bullets. Aim for at least 3-6 impactful achievement bullets.`,
+      sectionId: "experience",
+      category: "Experience",
     },
     {
       id: "actionverbs",
-      label: "Uses action verbs",
-      passed: hasActionVerb,
+      label: "Action verbs at start of bullets",
+      passed: actionVerbBullets.length >= 2,
       weight: 8,
-      hint: "Start bullets with action verbs: 'Built', 'Improved', 'Led'...",
+      hint: "Start each bullet with powerful action verbs like 'Architected', 'Spearheaded', 'Optimized'.",
+      sectionId: "experience",
+      category: "Experience",
     },
     {
       id: "metrics",
-      label: "Has measurable results (numbers)",
-      passed: hasNumbers,
+      label: "Quantifiable numbers & percentages (%)",
+      passed: metricBullets.length >= 2,
       weight: 10,
-      hint: "Quantify impact: '+40% performance', '12,000 users', 'reduced bugs by 30%'.",
+      hint: "Quantify your achievements with numbers (e.g., 'reduced latency by 40%', 'managed $2M budget', 'team of 6').",
+      sectionId: "experience",
+      category: "Experience",
     },
     {
       id: "education",
-      label: "Education history",
+      label: "Education degree / institution",
       passed: cv.education.length > 0,
-      weight: 6,
-      hint: "Add your most recent education.",
+      weight: 8,
+      hint: "Add your university degrees, diplomas, or major educational milestones.",
+      sectionId: "education",
+      category: "Education",
     },
     {
       id: "skills",
-      label: "At least 5 skills",
-      passed: cv.skills.filter((s) => s.name.trim()).length >= 5,
+      label: "Categorized technical skills (≥ 4)",
+      passed: validSkills.length >= 4,
       weight: 10,
-      hint: "List relevant technical skills & tools (ATS keywords).",
+      hint: "List your technical skills, programming languages, and industry frameworks.",
+      sectionId: "skills",
+      category: "Skills",
     },
     {
       id: "contactlinks",
-      label: "LinkedIn / portfolio",
+      label: "LinkedIn / GitHub / Portfolio link",
       passed: p.linkedin.trim().length > 0 || p.website.trim().length > 0,
       weight: 4,
-      hint: "Add a LinkedIn or online portfolio link.",
+      hint: "Add your LinkedIn profile URL or portfolio website for recruiter credibility.",
+      sectionId: "personal",
+      category: "Contact",
     },
   ];
 
@@ -212,5 +264,10 @@ export function analyzeCV(cv: CVData, jd: string): ATSReport {
   const gained = checks.reduce((n, c) => n + (c.passed ? c.weight : 0), 0);
   const score = Math.round((gained / totalWeight) * 100);
 
-  return { score, checks, keywords: analyzeKeywords(cv, jd) };
+  return {
+    score,
+    checks,
+    keywords: analyzeKeywords(cv, jd),
+    stats,
+  };
 }
