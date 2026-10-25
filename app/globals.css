@@ -80,7 +80,7 @@ body {
 .cv-block h2 {
   break-after: avoid-page;
   page-break-after: avoid;
-  margin-top: 0.5rem;
+  margin-top: 0.25rem;
 }
 
 .cv-page > div > .cv-block:first-child {
@@ -91,7 +91,7 @@ body {
 @media print {
   @page {
     size: A4;
-    margin: 0;
+    margin: 9.5mm 12.7mm;
   }
   html,
   body {
@@ -129,16 +129,26 @@ body {
     gap: 0 !important;
   }
   .cv-sheet {
-    width: 210mm;
+    width: auto !important;
     box-shadow: none !important;
     margin: 0 !important;
-    min-height: auto !important;
+    min-height: 0 !important;
   }
   .cv-page {
     break-after: auto !important;
     page-break-after: auto !important;
     height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
+  }
+  .cv-page-content {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+  .cv-page-number {
+    display: none !important;
   }
 
   .print-root .no-print,

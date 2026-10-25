@@ -1,8 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useCVStore } from "@/lib/store";
 import { SectionId } from "@/lib/types";
+import {
+  DEFAULT_PROFILE_PHOTO_SIZE,
+  MAX_PROFILE_PHOTO_SIZE,
+  MAX_PROFILE_PHOTO_DATA_URL_LENGTH,
+  MAX_PROFILE_PHOTO_FILE_SIZE,
+  MIN_PROFILE_PHOTO_SIZE,
+  PROFILE_PHOTO_SIZE_STEP,
+  PHOTO_FRAMES,
+  isProfilePhotoDataUrl,
+  normalizeProfilePhotoSize,
+} from "@/lib/profilePhoto";
 import {
   Field,
   Input,
@@ -17,6 +28,48 @@ import {
   Button,
 } from "./ui";
 import ActionVerbHelper from "./ActionVerbHelper";
+
+async function compressProfilePhoto(file: File): Promise<string> {
+  const supportedTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (!supportedTypes.includes(file.type)) {
+    throw new Error("Choose a JPEG, PNG, or WebP image.");
+  }
+  if (file.size > MAX_PROFILE_PHOTO_FILE_SIZE) {
+    throw new Error("The original photo must be 8 MB or smaller.");
+  }
+
+  const bitmap = await createImageBitmap(file);
+  try {
+    if (bitmap.width * bitmap.height > 40_000_000) {
+      throw new Error("This image is too large to process. Choose a smaller photo.");
+    }
+
+    const maxDimension = 384;
+    const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This photo could not be processed by the browser.");
+
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+    let quality = 0.86;
+    let dataUrl = canvas.toDataURL("image/jpeg", quality);
+    while (dataUrl.length > MAX_PROFILE_PHOTO_DATA_URL_LENGTH && quality > 0.5) {
+      quality = Math.max(0.5, quality - 0.1);
+      dataUrl = canvas.toDataURL("image/jpeg", quality);
+    }
+    if (!isProfilePhotoDataUrl(dataUrl)) {
+      throw new Error("The photo could not be compressed enough. Choose a smaller image.");
+    }
+    return dataUrl;
+  } finally {
+    bitmap.close();
+  }
+}
 
 export { type SectionId };
 
@@ -81,7 +134,24 @@ export default function CVForm({ active }: { active: SectionId }) {
   } = useCVStore();
 
   const [showVerbHelper, setShowVerbHelper] = useState(false);
+  const [isPhotoProcessing, setIsPhotoProcessing] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const p = cv.personal;
+  const photoPreview = isProfilePhotoDataUrl(p.photoDataUrl) ? p.photoDataUrl : "";
+
+  const handleProfilePhoto = async (file?: File) => {
+    if (!file) return;
+    setPhotoError("");
+    setIsPhotoProcessing(true);
+    try {
+      updatePersonal("photoDataUrl", await compressProfilePhoto(file));
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : "The photo could not be processed.");
+    } finally {
+      setIsPhotoProcessing(false);
+    }
+  };
 
   switch (active) {
     case "personal":
@@ -142,6 +212,132 @@ export default function CVForm({ active }: { active: SectionId }) {
                 placeholder="e.g. linkedin.com/in/yourname"
               />
             </Field>
+            <div className="sm:col-span-2">
+              <label htmlFor="profile-photo-file" className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                Profile Photo <span className="font-normal normal-case tracking-normal">(optional)</span>
+              </label>
+              <input
+                ref={photoInputRef}
+                id="profile-photo-file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                aria-describedby="profile-photo-help"
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  void handleProfilePhoto(file);
+                }}
+              />
+              <div className="flex flex-wrap items-center gap-3">
+                {photoPreview ? (
+                  <img
+                    src={photoPreview}
+                    alt="Profile photo preview"
+                    className="h-16 w-16 rounded-full border border-slate-200 object-cover"
+                  />
+                ) : (
+                  <div className="grid h-16 w-16 place-items-center rounded-full border border-dashed border-slate-300 bg-slate-50 text-slate-400" aria-hidden="true">
+                    <Icon name="user" className="h-6 w-6" />
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    icon="upload"
+                    disabled={isPhotoProcessing}
+                    onClick={() => photoInputRef.current?.click()}
+                  >
+                    {isPhotoProcessing ? "Optimizing…" : photoPreview ? "Change photo" : "Upload photo"}
+                  </Button>
+                  {photoPreview && (
+                    <Button
+                      variant="ghost"
+                      icon="trash"
+                      disabled={isPhotoProcessing}
+                      onClick={() => {
+                        updatePersonal("photoDataUrl", "");
+                        setPhotoError("");
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              </div>
+              <p id="profile-photo-help" className="mt-2 text-[10.5px] leading-relaxed text-slate-500">
+                JPEG, PNG, or WebP up to 8 MB. Optimized and saved in your browser/project; included in PDF, but not text exports or AI review. A photo may reduce ATS compatibility.
+              </p>
+              {photoPreview && (
+                <fieldset className="mt-3">
+                  <legend className="mb-1.5 text-[11px] font-semibold text-slate-600">Photo frame</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {PHOTO_FRAMES.map(({ value, label }) => {
+                      const selected = (p.photoFrame ?? "circle") === value;
+                      const shapeClass =
+                        value === "circle"
+                          ? "rounded-full"
+                          : value === "rounded"
+                          ? "rounded-lg"
+                          : value === "polaroid"
+                          ? "rounded-sm border-[3px] border-b-[7px] border-white shadow-sm"
+                          : "rounded-none";
+                      return (
+                        <label
+                          key={value}
+                          className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px] font-medium transition focus-within:ring-2 focus-within:ring-indigo-400 ${
+                            selected
+                              ? "border-indigo-300 bg-indigo-50 text-indigo-800"
+                              : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="profile-photo-frame"
+                            value={value}
+                            checked={selected}
+                            onChange={() => updatePersonal("photoFrame", value)}
+                            className="sr-only"
+                          />
+                          <span className={`grid h-7 w-7 shrink-0 place-items-center border border-slate-300 bg-slate-200 ${shapeClass}`} aria-hidden="true">
+                            <span className="h-2.5 w-2.5 rounded-full bg-slate-400" />
+                          </span>
+                          {label}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
+              {photoPreview && (
+                <div className="mt-3 max-w-sm">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="profile-photo-size" className="text-[11px] font-semibold text-slate-600">
+                      Photo size
+                    </label>
+                    <span className="text-[10.5px] font-medium text-slate-500">
+                      {normalizeProfilePhotoSize(p.photoSize ?? DEFAULT_PROFILE_PHOTO_SIZE)} px
+                    </span>
+                  </div>
+                  <input
+                    id="profile-photo-size"
+                    type="range"
+                    min={MIN_PROFILE_PHOTO_SIZE}
+                    max={MAX_PROFILE_PHOTO_SIZE}
+                    step={PROFILE_PHOTO_SIZE_STEP}
+                    value={normalizeProfilePhotoSize(p.photoSize ?? DEFAULT_PROFILE_PHOTO_SIZE)}
+                    onChange={(event) => updatePersonal("photoSize", Number(event.target.value))}
+                    aria-describedby="profile-photo-size-help"
+                    className="mt-1 w-full cursor-pointer accent-indigo-600"
+                  />
+                  <div id="profile-photo-size-help" className="flex justify-between text-[10px] text-slate-400">
+                    <span>Smaller</span>
+                    <span>Larger</span>
+                  </div>
+                </div>
+              )}
+              {photoError && <p role="alert" className="mt-1 text-[11px] text-rose-600">{photoError}</p>}
+            </div>
           </div>
         </Section>
       );

@@ -41,7 +41,7 @@ export default function ExportModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Export & Download Resume"
-      description="Choose your desired resume format. All formats are designed to be ATS-safe."
+      description="Choose a resume format. Use plain text for text-only application fields and PDF when you need to preserve layout; parser behavior varies by platform."
       maxWidth="max-w-xl"
     >
       <div className="space-y-4">
@@ -54,15 +54,15 @@ export default function ExportModal({
               </span>
               <div>
                 <h4 className="text-sm font-bold text-slate-900">
-                  Download PDF (Recommended)
+                  Print-ready PDF
                 </h4>
                 <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">
-                  Vector PDF generated via browser print engine. Pixel-perfect, high resolution, and selectable text.
+                  Selectable text in an A4 layout. Check the print preview before downloading; layout and parsing can vary by browser and ATS.
                 </p>
                 <div className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500">
                   <Icon name="info" className="h-3.5 w-3.5 text-brand-600 shrink-0" />
                   <span>
-                    Print Setting: Set <b className="text-slate-800">Destination: Save as PDF</b> and <b className="text-slate-800">Margins: None</b>.
+                    Print Setting: Set <b className="text-slate-800">Destination: Save as PDF</b> and keep <b className="text-slate-800">Margins: Default</b>.
                   </span>
                 </div>
               </div>
@@ -80,10 +80,10 @@ export default function ExportModal({
             <div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
                 <Icon name="clipboard" className="h-4 w-4 text-emerald-600" />
-                Plain Text (TXT)
+                  Plain Text (TXT)
               </div>
               <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
-                Ideal for copy-pasting into text application portals like Workday, Lever, or Greenhouse.
+                Best for text-only application fields and a simple, linear reading order.
               </p>
             </div>
             <div className="mt-3 flex flex-col gap-1.5">
@@ -136,7 +136,7 @@ export default function ExportModal({
                 Markdown (.md)
               </div>
               <p className="mt-1 text-[11px] text-slate-500 leading-relaxed">
-                Clean Markdown syntax formatted for GitHub profiles, Notion, or personal notes.
+                Markdown for GitHub, Notion, or personal notes; use PDF or TXT for job applications.
               </p>
             </div>
             <div className="mt-3">

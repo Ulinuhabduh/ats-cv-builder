@@ -10,7 +10,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "ATS CV Builder - Build an ATS-Friendly Resume",
   description:
-    "A free platform to build ATS-friendly resumes: live editor, multiple templates, ATS score analysis, and PDF export.",
+    "A free resume builder with live preview, text-based templates, a heuristic CV content checklist, keyword matching, and PDF or plain-text export.",
 };
 
 export default function RootLayout({

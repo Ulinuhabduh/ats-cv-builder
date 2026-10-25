@@ -5,12 +5,12 @@ import { TemplateId, FontFamily, SpacingDensity } from "@/lib/types";
 import { Modal, Button, Icon } from "./ui";
 import { SECTIONS } from "./CVForm";
 
-const TEMPLATES: { id: TemplateId; name: string; desc: string }[] = [
-  { id: "classic", name: "Classic", desc: "Traditional serif, centered header, standard ATS layout" },
-  { id: "modern", name: "Modern", desc: "Clean sans-serif with subtle accent bars and colored headings" },
-  { id: "minimal", name: "Minimal", desc: "Ultra-clean whitespace, borderless sections, modern aesthetic" },
-  { id: "academic", name: "Academic", desc: "Two-column headers, education-first, publication ready" },
-  { id: "executive", name: "Executive", desc: "Bold header card, strong role hierarchy, tech/corporate focus" },
+const TEMPLATES: { id: TemplateId; name: string; desc: string; atsFit: "Safer layout" | "More visual" }[] = [
+  { id: "classic", name: "Classic", desc: "Traditional serif, centered header, single primary text flow", atsFit: "Safer layout" },
+  { id: "modern", name: "Modern", desc: "Single-column sans-serif with a subtle accent bar", atsFit: "Safer layout" },
+  { id: "minimal", name: "Minimal", desc: "Single-column layout with clean, borderless sections", atsFit: "Safer layout" },
+  { id: "academic", name: "Academic", desc: "Education-first with side-by-side dates and metadata", atsFit: "More visual" },
+  { id: "executive", name: "Executive", desc: "Bold hierarchy with a split contact header", atsFit: "More visual" },
 ];
 
 const FONTS: { id: FontFamily; name: string; fontClass: string }[] = [
@@ -83,14 +83,26 @@ export default function DesignSettingsModal({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-900">{t.name}</span>
-                  {cv.template === t.id && (
-                    <Icon name="check" className="h-3.5 w-3.5 text-brand-600 font-bold" />
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
+                      t.atsFit === "Safer layout"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-amber-50 text-amber-700"
+                    }`}>
+                      {t.atsFit}
+                    </span>
+                    {cv.template === t.id && (
+                      <Icon name="check" className="h-3.5 w-3.5 text-brand-600 font-bold" />
+                    )}
+                  </div>
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500 leading-snug">{t.desc}</p>
               </button>
             ))}
           </div>
+          <p className="mt-2 text-[10.5px] leading-relaxed text-slate-500">
+            “Safer layout” means one primary text flow, not a guarantee for every ATS. For text-only application fields, use the Plain Text export.
+          </p>
         </div>
 
         {/* Font Family */}
@@ -186,7 +198,7 @@ export default function DesignSettingsModal({
             Section Visibility
           </label>
           <p className="mb-3 text-[11px] text-slate-500">
-            Toggle visibility for optional sections you want to show or hide on the final PDF.
+            Toggle which sections appear in the preview, PDF, and text exports.
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {SECTIONS.map((sec) => {

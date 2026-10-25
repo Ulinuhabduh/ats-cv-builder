@@ -17,7 +17,7 @@ export default function PresetModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Choose Industry Sample Resume"
-      description="Select a pre-filled, ATS-optimized industry sample to start from or use as inspiration."
+      description="Select a pre-filled industry sample to start from or use as inspiration. Samples are not validated against a specific ATS."
       maxWidth="max-w-xl"
     >
       <div className="space-y-3">

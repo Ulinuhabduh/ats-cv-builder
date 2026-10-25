@@ -1,23 +1,25 @@
 # ATS CV Builder
 
-A web platform for building **ATS-friendly** resumes (Applicant Tracking System). Built with Next.js 14, TypeScript, and Tailwind CSS. All data is stored in the browser (localStorage) — no server, nothing leaves your machine.
+A web platform for building text-based resumes and checking common CV content signals. ATS parsing varies by platform; this app does not test a specific ATS. Built with Next.js 14, TypeScript, and Tailwind CSS. CV data is stored in browser localStorage. AI review is optional and sends visible resume text (excluding personal-header name/contact values), contact-field availability, and, if supplied, the job description to OpenAI through the app server.
 
 ## Features
 
 - **Editor + Live Preview** — fill in the form and see the result instantly at A4 size.
+- **Optional profile photo** — choose Circle, Rounded, Square, or Polaroid frames and adjust its size; optimized in the browser, shown in preview/PDF, and omitted from text exports and AI review. A photo may reduce ATS compatibility.
 - **Auto-paginated A4 preview** — content flows into real A4 pages; entries are never split across a page break, so the preview matches the exported PDF.
-- **3 ATS-friendly templates** — Classic, Modern, Minimal. All single-column with real, selectable text for easy ATS parsing.
+- **5 resume templates** — Classic, Modern, and Minimal use safer single-column layouts; Academic and Executive are more visual. No template guarantees compatibility with every ATS.
 - **Accent color picker** — customize the look without hurting readability.
-- **ATS Score analysis** — automatic checklist (contact info, summary, action verbs, quantified results, etc.) with a 0–100 score.
-- **Job matching** — paste a job description and see which keywords are already in your CV and which are missing.
-- **PDF export** — via the browser print dialog (Save as PDF), producing a real-text PDF that ATS can parse.
+- **Resume content checklist** — heuristic checks for contact info, summary, action verbs, quantified results, and other common signals; not an ATS parser score.
+- **Job matching** — paste a job description to see exact terms found or missing; this is not semantic matching.
+- **Optional AI resume review** — enter your own OpenAI API key for a content score and actionable feedback; the key is not saved by the app.
+- **PDF and plain-text export** — PDF preserves the visual layout; plain text provides a linear version for text-only application fields. Always check the employer's preferred format.
 - **Save & Import Project** — download your entire CV as a `.cvproj.json` file and re-import it anytime to keep editing. Great for keeping multiple CV versions.
 
 ## Getting started
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000
+npm run dev      # http://localhost:3001
 ```
 
 Production build:
@@ -37,25 +39,31 @@ npm start
 
 ```
 app/
+  api/ai-review/route.ts # BYOK OpenAI review endpoint
   layout.tsx        # root layout + metadata
   page.tsx          # main page: toolbar, editor/ATS tabs, preview
   globals.css       # Tailwind + print stylesheet (A4)
 components/
   CVForm.tsx        # form editor for every section
-  CVDocument.tsx    # CV renderer (3 template variants) + A4 pagination
-  ATSPanel.tsx      # ATS score, checklist, keyword matching
+  CVDocument.tsx    # CV renderer (5 template variants) + A4 pagination
+  ATSPanel.tsx      # content checks, keyword matching, optional AI review
   ui.tsx            # input/section/button primitives
 lib/
   types.ts          # CV data types
   store.ts          # Zustand state + localStorage persistence
   atsAnalyzer.ts    # ATS scoring heuristics + keyword analysis
   projectIO.ts      # export/import of .cvproj.json project files
+  profilePhoto.ts   # profile-photo data URL validation and size limits
   sampleData.ts     # sample data & empty template
 ```
 
+## AI review and data handling
+
+AI review is optional and uses a user-provided OpenAI API key; no login is required. The key is held in page memory, sent to the app's review endpoint for the request, and is not written to localStorage or project files. The review uses visible resume text with personal-header name/contact values removed, contact-field availability labels (not their values), and the optional job description. These contents are sent to OpenAI; usage may incur charges, and OpenAI's account and data policies apply. Public production deployments must use HTTPS. Improvement suggestions are shown only when their evidence quote matches supplied resume text or contact metadata. The review score is content guidance, not a specific ATS parser result or a hiring prediction.
+
 ## ATS notes
 
-The templates are intentionally **single-column with no tables, icons, or multiple columns**, use standard headings ("Work Experience", "Education", "Skills"), and common fonts (Calibri/Arial/Georgia) — all factors that make a CV easy for modern ATS to parse.
+Classic, Modern, and Minimal are the safer single-column layouts. Academic and Executive are more visual. All templates use selectable text, but ATS parsing varies and no layout guarantees compatibility.
 
 ## Deployment
 

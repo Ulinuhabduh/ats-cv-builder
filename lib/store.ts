@@ -39,7 +39,7 @@ interface CVState {
   reset: () => void;
   setJobDescription: (v: string) => void;
   // personal & top-level
-  updatePersonal: (field: keyof Personal, value: string) => void;
+  updatePersonal: <K extends keyof Personal>(field: K, value: Personal[K]) => void;
   setSummary: (v: string) => void;
   setTemplate: (t: TemplateId) => void;
   setAccent: (c: string) => void;

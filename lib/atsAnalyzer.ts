@@ -1,4 +1,6 @@
 import { CVData, SectionId } from "./types";
+import { isSectionVisible } from "./cvSections";
+import { generatePlainText } from "./projectIO";
 
 export interface CheckResult {
   id: string;
@@ -50,58 +52,77 @@ const STOPWORDS = new Set([
   "dan", "yang", "untuk", "dengan", "atau", "pada", "dari", "akan", "adalah",
   "kami", "anda", "para", "dapat", "serta", "dalam", "ini", "itu", "juga",
   "a", "an", "of", "to", "in", "on", "as", "is", "at", "by", "or", "be",
+  "it", "we", "us", "if", "do", "no", "per", "via", "than", "then",
+  "experience", "experiences", "year", "years", "role", "roles", "work", "working",
+  "responsibility", "responsibilities", "requirement", "requirements", "required",
+  "preferred", "candidate", "candidates", "position", "positions", "team", "teams",
+  "ability", "strong", "including", "across", "using", "seeking", "looking",
+  "skill", "skills", "education", "summary", "certification", "certifications",
+  "language", "languages", "awards", "honors", "leadership", "publication", "publications",
+  "membership", "memberships", "affiliation", "affiliations",
+  "pengalaman", "tahun", "kemampuan", "keterampilan", "mampu", "memiliki",
 ]);
+
+const SHORT_KEYWORDS = new Set(["r"]);
 
 function getAllBullets(cv: CVData): string[] {
   const list: string[] = [];
-  cv.experience.forEach((e) => e.bullets.forEach((b) => b.trim() && list.push(b.trim())));
-  cv.projects.forEach((p) => p.bullets.forEach((b) => b.trim() && list.push(b.trim())));
-  cv.leadership.forEach((l) => l.bullets.forEach((b) => b.trim() && list.push(b.trim())));
+  if (isSectionVisible(cv, "experience")) {
+    cv.experience.forEach((e) => e.bullets.forEach((b) => b.trim() && list.push(b.trim())));
+  }
+  if (isSectionVisible(cv, "projects")) {
+    cv.projects.forEach((p) => p.bullets.forEach((b) => b.trim() && list.push(b.trim())));
+  }
+  if (isSectionVisible(cv, "leadership")) {
+    cv.leadership.forEach((l) => l.bullets.forEach((b) => b.trim() && list.push(b.trim())));
+  }
   return list;
 }
 
 export function plainText(cv: CVData): string {
-  const p = cv.personal;
-  const parts: string[] = [
-    p.fullName, p.title, p.email, p.phone, p.location, p.website, p.linkedin,
-    cv.summary,
-    ...cv.experience.flatMap((e) => [e.position, e.company, e.location, ...e.bullets]),
-    ...cv.education.flatMap((e) => [e.school, e.degree, e.field]),
-    ...cv.skills.flatMap((s) => [s.name, s.technologies]),
-    ...cv.projects.flatMap((pr) => [pr.name, pr.tech, ...pr.bullets]),
-    ...cv.certifications.flatMap((c) => [c.name, c.issuer]),
-    ...cv.languages.flatMap((l) => [l.name, l.level]),
-    ...cv.leadership.flatMap((lead) => [lead.position, lead.company, lead.location, ...lead.bullets]),
-    ...cv.publications.flatMap((pub) => [pub.title, pub.venue, pub.authors]),
-    ...cv.awards,
-    ...cv.memberships,
-  ];
-  return parts.filter(Boolean).join(" ");
+  return generatePlainText(cv);
+}
+
+function normalizeMatchText(value: string): string {
+  return value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/[‐‑‒–—]/g, "-")
+    .replace(/[^a-z0-9+#./\s-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function containsKeyword(text: string, keyword: string): boolean {
+  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const leftBoundary = keyword.startsWith(".") ? "" : "(?:^|[^a-z0-9])";
+  return new RegExp(`${leftBoundary}${escaped}(?=$|[^a-z0-9])`).test(text);
 }
 
 export function analyzeKeywords(cv: CVData, jd: string): KeywordResult | null {
   const trimmed = jd.trim();
   if (!trimmed) return null;
 
-  const tokens = trimmed
-    .toLowerCase()
-    .replace(/[^a-z0-9+#.\s]/g, " ")
-    .split(/\s+/)
-    .filter((w) => w.length >= 3 && !STOPWORDS.has(w));
+  const normalizedJD = normalizeMatchText(trimmed);
+  const tokens = normalizedJD.match(/asp\.net|\.net|ci\/cd|c\+\+|c#|[a-z0-9]+(?:[.+#][a-z0-9]+)*/g) ?? [];
+  const keywordsInJD = tokens.filter(
+    (word) => (word.length >= 2 || SHORT_KEYWORDS.has(word)) && !STOPWORDS.has(word)
+  );
 
   // frequency to surface the most relevant terms
   const freq = new Map<string, number>();
-  tokens.forEach((t) => freq.set(t, (freq.get(t) || 0) + 1));
+  keywordsInJD.forEach((t) => freq.set(t, (freq.get(t) || 0) + 1));
   const keywords = Array.from(freq.entries())
     .sort((a, b) => b[1] - a[1])
     .slice(0, 30)
     .map(([w]) => w);
 
-  const haystack = plainText(cv).toLowerCase();
+  const haystack = normalizeMatchText(generatePlainText(cv));
   const matched: string[] = [];
   const missing: string[] = [];
   keywords.forEach((k) => {
-    if (haystack.includes(k)) matched.push(k);
+    if (containsKeyword(haystack, k)) matched.push(k);
     else missing.push(k);
   });
 
@@ -114,22 +135,33 @@ export function analyzeKeywords(cv: CVData, jd: string): KeywordResult | null {
 
 export function analyzeCV(cv: CVData, jd: string): ATSReport {
   const p = cv.personal;
+  const personalVisible = isSectionVisible(cv, "personal");
+  const summaryVisible = isSectionVisible(cv, "summary");
+  const experienceVisible = isSectionVisible(cv, "experience");
+  const educationVisible = isSectionVisible(cv, "education");
+  const skillsVisible = isSectionVisible(cv, "skills");
+  const experienceItems = cv.experience.filter((item) =>
+    [item.position, item.company, item.location, ...item.bullets].some((value) => value.trim())
+  );
+  const educationItems = cv.education.filter((item) =>
+    [item.school, item.degree, item.field, item.location, item.gpa].some((value) => value.trim())
+  );
   const allBullets = getAllBullets(cv);
   const bulletCount = allBullets.length;
 
   const actionVerbBullets = allBullets.filter((b) => {
-    const firstWord = b.split(/\s+/)[0]?.toLowerCase().replace(/[^a-z]/g, "") || "";
-    return ACTION_VERBS.includes(firstWord) || ACTION_VERBS.some((v) => b.toLowerCase().includes(v));
+    const firstWord = b.trim().split(/\s+/)[0]?.toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, "") || "";
+    return ACTION_VERBS.includes(firstWord);
   });
 
   const metricBullets = allBullets.filter((b) =>
     /\d+|%|\$|€|£|k\b|m\b|x\b/i.test(b)
   );
 
-  const rawText = plainText(cv);
+  const rawText = generatePlainText(cv);
   const wordCount = rawText.split(/\s+/).filter(Boolean).length;
-  const summaryWords = cv.summary.trim().split(/\s+/).filter(Boolean).length;
-  const validSkills = cv.skills.filter((s) => s.name.trim().length > 0);
+  const summaryWords = summaryVisible ? cv.summary.trim().split(/\s+/).filter(Boolean).length : 0;
+  const validSkills = skillsVisible ? cv.skills.filter((s) => s.name.trim().length > 0) : [];
 
   const stats: CVStats = {
     wordCount,
@@ -137,14 +169,14 @@ export function analyzeCV(cv: CVData, jd: string): ATSReport {
     actionVerbBulletsCount: actionVerbBullets.length,
     metricBulletsCount: metricBullets.length,
     skillsCount: validSkills.length,
-    experienceCount: cv.experience.length,
+    experienceCount: experienceVisible ? experienceItems.length : 0,
   };
 
   const checks: CheckResult[] = [
     {
       id: "name",
       label: "Full name provided",
-      passed: p.fullName.trim().length > 0,
+      passed: personalVisible && p.fullName.trim().length > 0,
       weight: 6,
       hint: "Add your full name prominently at the top of your resume.",
       sectionId: "personal",
@@ -153,7 +185,7 @@ export function analyzeCV(cv: CVData, jd: string): ATSReport {
     {
       id: "title",
       label: "Target job title headline",
-      passed: p.title.trim().length > 0,
+      passed: personalVisible && p.title.trim().length > 0,
       weight: 6,
       hint: "Add a clear job headline (e.g. 'Senior Frontend Engineer') matching your target role.",
       sectionId: "personal",
@@ -162,7 +194,7 @@ export function analyzeCV(cv: CVData, jd: string): ATSReport {
     {
       id: "email",
       label: "Professional email address",
-      passed: EMAIL_RE.test(p.email.trim()),
+      passed: personalVisible && EMAIL_RE.test(p.email.trim()),
       weight: 8,
       hint: "Use a clean, professional email (e.g. name@domain.com).",
       sectionId: "personal",
@@ -171,7 +203,7 @@ export function analyzeCV(cv: CVData, jd: string): ATSReport {
     {
       id: "phone",
       label: "Contact phone number",
-      passed: p.phone.replace(/\D/g, "").length >= 8,
+      passed: personalVisible && p.phone.replace(/\D/g, "").length >= 8,
       weight: 6,
       hint: "Include an international reachable phone number with country code.",
       sectionId: "personal",
@@ -180,7 +212,7 @@ export function analyzeCV(cv: CVData, jd: string): ATSReport {
     {
       id: "location",
       label: "City & country location",
-      passed: p.location.trim().length > 0,
+      passed: personalVisible && p.location.trim().length > 0,
       weight: 4,
       hint: "Add your location (e.g. 'Jakarta, Indonesia' or 'San Francisco, CA').",
       sectionId: "personal",
@@ -189,7 +221,7 @@ export function analyzeCV(cv: CVData, jd: string): ATSReport {
     {
       id: "summary",
       label: "Impactful summary (25–90 words)",
-      passed: summaryWords >= 25 && summaryWords <= 95,
+      passed: summaryVisible && summaryWords >= 25 && summaryWords <= 95,
       weight: 10,
       hint: `Current summary has ${summaryWords} words. Aim for 30–80 words summarizing your core strengths & quantified impact.`,
       sectionId: "summary",
@@ -198,7 +230,7 @@ export function analyzeCV(cv: CVData, jd: string): ATSReport {
     {
       id: "experience",
       label: "Work experience entries",
-      passed: cv.experience.length > 0,
+      passed: experienceVisible && experienceItems.length > 0,
       weight: 12,
       hint: "Add relevant work experience or internships with responsibilities.",
       sectionId: "experience",
@@ -234,7 +266,7 @@ export function analyzeCV(cv: CVData, jd: string): ATSReport {
     {
       id: "education",
       label: "Education degree / institution",
-      passed: cv.education.length > 0,
+      passed: educationVisible && educationItems.length > 0,
       weight: 8,
       hint: "Add your university degrees, diplomas, or major educational milestones.",
       sectionId: "education",
@@ -252,7 +284,7 @@ export function analyzeCV(cv: CVData, jd: string): ATSReport {
     {
       id: "contactlinks",
       label: "LinkedIn / GitHub / Portfolio link",
-      passed: p.linkedin.trim().length > 0 || p.website.trim().length > 0,
+      passed: personalVisible && (p.linkedin.trim().length > 0 || p.website.trim().length > 0),
       weight: 4,
       hint: "Add your LinkedIn profile URL or portfolio website for recruiter credibility.",
       sectionId: "personal",

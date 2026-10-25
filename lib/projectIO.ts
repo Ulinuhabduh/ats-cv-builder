@@ -1,5 +1,11 @@
-import { CVData, SkillItem } from "./types";
+import { CVData, SectionId, SkillItem } from "./types";
+import { getSectionOrder, isSectionVisible } from "./cvSections";
 import { emptyCV } from "./sampleData";
+import {
+  isPhotoFrame,
+  isProfilePhotoDataUrl,
+  normalizeProfilePhotoSize,
+} from "./profilePhoto";
 
 export const PROJECT_VERSION = 1;
 export const PROJECT_EXT = ".cvproj.json";
@@ -42,131 +48,167 @@ export function downloadProject(cv: CVData, jobDescription: string) {
   URL.revokeObjectURL(url);
 }
 
-/** Generate an ATS-friendly, clean plain-text resume format. */
-export function generatePlainText(cv: CVData): string {
-  const p = cv.personal;
-  const sections: string[] = [];
-
-  // Header
-  const headerLines: string[] = [];
-  if (p.fullName) headerLines.push(p.fullName.toUpperCase());
-  if (p.title) headerLines.push(p.title);
-  const contacts = [p.email, p.phone, p.location, p.website, p.linkedin].filter(Boolean);
-  if (contacts.length) headerLines.push(contacts.join(" | "));
-  if (headerLines.length) sections.push(headerLines.join("\n"));
-
-  // Summary
-  if (cv.summary.trim()) {
-    sections.push(`PROFESSIONAL SUMMARY\n${cv.summary.trim()}`);
-  }
-
-  // Experience
-  if (cv.experience.length > 0) {
-    const expLines: string[] = ["EXPERIENCE"];
-    cv.experience.forEach((e) => {
-      const dates = [e.startDate, e.current ? "Present" : e.endDate].filter(Boolean).join(" – ");
-      expLines.push(`\n${e.position}${e.company ? ` | ${e.company}` : ""}${e.location ? ` | ${e.location}` : ""} (${dates})`);
-      e.bullets.filter((b) => b.trim()).forEach((b) => expLines.push(`• ${b.trim()}`));
-    });
-    sections.push(expLines.join("\n"));
-  }
-
-  // Education
-  if (cv.education.length > 0) {
-    const eduLines: string[] = ["EDUCATION"];
-    cv.education.forEach((e) => {
-      const dates = [e.startDate, e.endDate].filter(Boolean).join(" – ");
-      eduLines.push(`\n${e.school}${e.location ? ` | ${e.location}` : ""} (${dates})`);
-      const degreeLine = [e.degree, e.field].filter(Boolean).join(" in ");
-      if (degreeLine) eduLines.push(degreeLine);
-      if (e.gpa) eduLines.push(`GPA: ${e.gpa}`);
-    });
-    sections.push(eduLines.join("\n"));
-  }
-
-  // Skills
-  if (cv.skills.length > 0) {
-    const skillLines: string[] = ["TECHNICAL SKILLS"];
-    cv.skills.filter((s) => s.name.trim()).forEach((s) => {
-      skillLines.push(`• ${s.name}${s.technologies.trim() ? `: ${s.technologies.trim()}` : ""}`);
-    });
-    sections.push(skillLines.join("\n"));
-  }
-
-  // Projects
-  if (cv.projects.length > 0) {
-    const projLines: string[] = ["PROJECTS"];
-    cv.projects.filter((p) => p.name.trim()).forEach((p) => {
-      projLines.push(`\n${p.name}${p.tech ? ` (${p.tech})` : ""}${p.link ? ` [${p.link}]` : ""}`);
-      p.bullets.filter((b) => b.trim()).forEach((b) => projLines.push(`• ${b.trim()}`));
-    });
-    sections.push(projLines.join("\n"));
-  }
-
-  // Certifications
-  if (cv.certifications.length > 0) {
-    const certLines: string[] = ["CERTIFICATIONS"];
-    cv.certifications.forEach((c) => {
-      certLines.push(`• ${c.name}${c.issuer ? ` – ${c.issuer}` : ""}${c.date ? ` (${c.date})` : ""}`);
-    });
-    sections.push(certLines.join("\n"));
-  }
-
-  // Languages
-  if (cv.languages.length > 0) {
-    const langLines = cv.languages
-      .filter((l) => l.name.trim())
-      .map((l) => (l.level ? `${l.name} (${l.level})` : l.name));
-    if (langLines.length) {
-      sections.push(`LANGUAGES\n${langLines.join(", ")}`);
-    }
-  }
-
-  return sections.join("\n\n");
+interface ResumeSection {
+  id: SectionId;
+  title: string;
+  lines: string[];
 }
 
-/** Generate a clean Markdown resume format. */
+function dateRange(start: string, end: string, current = false): string {
+  const right = current ? "Present" : end.trim();
+  return [start.trim(), right].filter(Boolean).join(" - ");
+}
+
+function experienceLines(item: CVData["experience"][number]): string[] {
+  const heading = [item.position, item.company, item.location]
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .join(" | ");
+  const dates = dateRange(item.startDate, item.endDate, item.current);
+  return [
+    heading ? `${heading}${dates ? ` (${dates})` : ""}` : dates,
+    ...item.bullets.filter((bullet) => bullet.trim()).map((bullet) => `- ${bullet.trim()}`),
+  ].filter(Boolean);
+}
+
+function getResumeSections(cv: CVData): ResumeSection[] {
+  const sectionContent: Partial<Record<SectionId, Omit<ResumeSection, "id">>> = {
+    summary: cv.summary.trim()
+      ? { title: "PROFESSIONAL SUMMARY", lines: [cv.summary.trim()] }
+      : undefined,
+    experience: {
+      title: "WORK EXPERIENCE",
+      lines: cv.experience
+        .filter((item) =>
+          [item.position, item.company, item.location, ...item.bullets].some((value) => value.trim())
+        )
+        .flatMap(experienceLines),
+    },
+    education: {
+      title: "EDUCATION",
+      lines: cv.education
+        .filter((item) =>
+          [item.school, item.degree, item.field, item.location, item.gpa].some((value) => value.trim())
+        )
+        .flatMap((item) => {
+          const dates = dateRange(item.startDate, item.endDate);
+          const heading = [item.school, item.location].map((value) => value.trim()).filter(Boolean).join(" | ");
+          const degree = [item.degree.trim(), item.field.trim()].filter(Boolean).join(" in ");
+          return [
+            heading ? `${heading}${dates ? ` (${dates})` : ""}` : dates,
+            degree,
+            item.gpa.trim() ? `GPA: ${item.gpa.trim()}` : "",
+          ].filter(Boolean);
+        }),
+    },
+    skills: {
+      title: "TECHNICAL SKILLS",
+      lines: cv.skills
+        .map((item) => ({ name: item.name.trim(), technologies: item.technologies.trim() }))
+        .filter((item) => item.name || item.technologies)
+        .map((item) => `- ${item.name}${item.name && item.technologies ? ": " : ""}${item.technologies}`),
+    },
+    projects: {
+      title: "PROJECTS",
+      lines: cv.projects
+        .filter((item) => [item.name, item.link, item.tech, ...item.bullets].some((value) => value.trim()))
+        .flatMap((item) => [
+          [item.name.trim(), item.tech.trim()].filter(Boolean).join(" | "),
+          item.link.trim(),
+          ...item.bullets.filter((bullet) => bullet.trim()).map((bullet) => `- ${bullet.trim()}`),
+        ].filter(Boolean)),
+    },
+    certifications: {
+      title: "CERTIFICATIONS",
+      lines: cv.certifications
+        .filter((item) => [item.name, item.issuer, item.date].some((value) => value.trim()))
+        .map((item) => `- ${[item.name.trim(), item.issuer.trim(), item.date.trim()].filter(Boolean).join(" | ")}`),
+    },
+    leadership: {
+      title: "LEADERSHIP & VOLUNTEERING",
+      lines: cv.leadership
+        .filter((item) =>
+          [item.position, item.company, item.location, ...item.bullets].some((value) => value.trim())
+        )
+        .flatMap(experienceLines),
+    },
+    publications: {
+      title: "PUBLICATIONS & RESEARCH",
+      lines: cv.publications
+        .filter((item) => [item.title, item.venue, item.authors, item.year, item.link].some((value) => value.trim()))
+        .map((item) =>
+          [item.authors.trim(), item.title.trim(), item.venue.trim(), item.year.trim(), item.link.trim()]
+            .filter(Boolean)
+            .join(" | ")
+        ),
+    },
+    awards: {
+      title: "HONORS & AWARDS",
+      lines: cv.awards.filter((item) => item.trim()).map((item) => `- ${item.trim()}`),
+    },
+    memberships: {
+      title: "MEMBERSHIPS & AFFILIATIONS",
+      lines: cv.memberships.filter((item) => item.trim()).map((item) => `- ${item.trim()}`),
+    },
+    languages: {
+      title: "LANGUAGES",
+      lines: cv.languages
+        .filter((item) => item.name.trim())
+        .map((item) => `- ${item.name.trim()}${item.level.trim() ? ` (${item.level.trim()})` : ""}`),
+    },
+  };
+
+  return getSectionOrder(cv)
+    .filter((id) => id !== "personal" && isSectionVisible(cv, id))
+    .map((id) => {
+      const content = sectionContent[id];
+      return content?.lines.length ? { id, ...content } : null;
+    })
+    .filter((section): section is ResumeSection => section !== null);
+}
+
+function getResumeHeader(cv: CVData): string {
+  if (!isSectionVisible(cv, "personal")) return "";
+
+  const p = cv.personal;
+  const lines = [
+    p.fullName.trim() ? p.fullName.trim().toUpperCase() : "",
+    p.title.trim(),
+    [p.email, p.phone, p.location, p.website, p.linkedin]
+      .map((value) => value.trim())
+      .filter(Boolean)
+      .join(" | "),
+  ].filter(Boolean);
+  return lines.join("\n");
+}
+
+/** Generate a plain-text resume in the same order and visibility as the CV preview. */
+export function generatePlainText(cv: CVData): string {
+  const sections = getResumeSections(cv).map((section) =>
+    `${section.title}\n${section.lines.join("\n")}`
+  );
+  return [getResumeHeader(cv), ...sections].filter(Boolean).join("\n\n");
+}
+
+/** Generate a complete Markdown resume using the same visible sections as the preview. */
 export function generateMarkdown(cv: CVData): string {
   const p = cv.personal;
-  const sections: string[] = [];
-
-  // Header
-  sections.push(`# ${p.fullName || "Resume"}\n**${p.title}**\n\n${[p.email, p.phone, p.location, p.website, p.linkedin].filter(Boolean).join(" | ")}`);
-
-  if (cv.summary.trim()) {
-    sections.push(`## Summary\n${cv.summary.trim()}`);
-  }
-
-  if (cv.experience.length > 0) {
-    const expLines: string[] = ["## Experience"];
-    cv.experience.forEach((e) => {
-      const dates = [e.startDate, e.current ? "Present" : e.endDate].filter(Boolean).join(" – ");
-      expLines.push(`### ${e.position} — ${e.company} *(${dates})*`);
-      if (e.location) expLines.push(`*${e.location}*`);
-      e.bullets.filter((b) => b.trim()).forEach((b) => expLines.push(`- ${b.trim()}`));
-    });
-    sections.push(expLines.join("\n"));
-  }
-
-  if (cv.education.length > 0) {
-    const eduLines: string[] = ["## Education"];
-    cv.education.forEach((e) => {
-      const dates = [e.startDate, e.endDate].filter(Boolean).join(" – ");
-      eduLines.push(`### ${e.school} *(${dates})*`);
-      eduLines.push(`**${e.degree}** in ${e.field}${e.gpa ? ` (GPA: ${e.gpa})` : ""}`);
-    });
-    sections.push(eduLines.join("\n"));
-  }
-
-  if (cv.skills.length > 0) {
-    const skillLines: string[] = ["## Skills"];
-    cv.skills.filter((s) => s.name.trim()).forEach((s) => {
-      skillLines.push(`- **${s.name}**: ${s.technologies.trim()}`);
-    });
-    sections.push(skillLines.join("\n"));
-  }
-
-  return sections.join("\n\n");
+  const contacts = [p.email, p.phone, p.location, p.website, p.linkedin]
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .join(" | ");
+  const markdownHeader = isSectionVisible(cv, "personal")
+    ? [
+        p.fullName.trim() ? `# ${p.fullName.trim()}` : "",
+        p.title.trim() ? `**${p.title.trim()}**` : "",
+        contacts,
+      ].filter(Boolean).join("\n")
+    : "";
+  const sections = getResumeSections(cv).map((section) => {
+    const title = section.title.toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
+    return `## ${title}\n${section.lines.join("\n")}`;
+  });
+  return [markdownHeader, ...sections].filter(Boolean).join("\n\n");
 }
 
 export function downloadPlainText(cv: CVData) {
@@ -223,10 +265,19 @@ export function parseProject(raw: string): ParsedProject {
   }
 
   const src = obj.cv as Partial<CVData>;
+  const importedPhoto = src.personal?.photoDataUrl;
+  const importedPhotoFrame = src.personal?.photoFrame;
+  const importedPhotoSize = src.personal?.photoSize;
   const cv: CVData = {
     ...emptyCV,
     ...src,
-    personal: { ...emptyCV.personal, ...(src.personal ?? {}) },
+    personal: {
+      ...emptyCV.personal,
+      ...(src.personal ?? {}),
+      photoDataUrl: isProfilePhotoDataUrl(importedPhoto) ? importedPhoto : "",
+      photoFrame: isPhotoFrame(importedPhotoFrame) ? importedPhotoFrame : "circle",
+      photoSize: normalizeProfilePhotoSize(importedPhotoSize),
+    },
     experience: Array.isArray(src.experience) ? src.experience : [],
     education: Array.isArray(src.education) ? src.education : [],
     skills: Array.isArray(src.skills)

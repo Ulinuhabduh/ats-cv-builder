@@ -25,7 +25,7 @@ const TEMPLATES: { id: TemplateId; name: string }[] = [
 
 const TABS: { id: "editor" | "ats"; label: string; icon: IconName }[] = [
   { id: "editor", label: "Resume Editor", icon: "pen" },
-  { id: "ats", label: "ATS Readiness & Keywords", icon: "target" },
+  { id: "ats", label: "ATS & AI Review", icon: "target" },
 ];
 
 type ViewMode = "split" | "editor" | "preview";
@@ -103,7 +103,15 @@ function AppContent() {
 
   const { filled, progress } = useMemo(() => {
     const map: Record<SectionId, boolean> = {
-      personal: Object.values(cv.personal).some((v) => v.trim() !== ""),
+      personal: [
+        cv.personal.fullName,
+        cv.personal.title,
+        cv.personal.email,
+        cv.personal.phone,
+        cv.personal.location,
+        cv.personal.website,
+        cv.personal.linkedin,
+      ].some((value) => value.trim() !== ""),
       summary: cv.summary.trim() !== "",
       experience: cv.experience.length > 0,
       education: cv.education.length > 0,
@@ -285,8 +293,11 @@ function AppContent() {
 
         {/* Right Actions */}
         <div className="flex items-center gap-1.5">
-          {/* ATS Score Pill */}
+          {/* Resume content checklist pill */}
           <button
+            type="button"
+            title="Heuristic CV content checks; this is not an ATS parser test."
+            aria-label={`Resume content checks: ${atsReport.score} out of 100`}
             onClick={() => {
               setTab("ats");
               if (viewMode === "preview") setViewMode("split");
@@ -300,7 +311,7 @@ function AppContent() {
             }`}
           >
             <Icon name="target" className="h-3.5 w-3.5" />
-            <span>ATS: {atsReport.score}/100</span>
+            <span>Content: {atsReport.score}/100</span>
           </button>
 
           {/* Sample Presets */}

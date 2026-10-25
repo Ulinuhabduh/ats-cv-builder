@@ -1,3 +1,5 @@
+export type PhotoFrame = "circle" | "rounded" | "square" | "polaroid";
+
 export interface Personal {
   fullName: string;
   title: string;
@@ -6,6 +8,12 @@ export interface Personal {
   location: string;
   website: string;
   linkedin: string;
+  /** Optional compressed JPEG data URL; excluded from text and AI review. */
+  photoDataUrl?: string;
+  /** Display frame for the optional profile photo. */
+  photoFrame?: PhotoFrame;
+  /** Display size in CSS pixels, normalized to supported steps. */
+  photoSize?: number;
 }
 
 export interface ExperienceItem {

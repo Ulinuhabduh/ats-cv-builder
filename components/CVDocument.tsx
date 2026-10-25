@@ -6,8 +6,13 @@ import {
   ExperienceItem,
   EducationItem,
   ProjectItem,
-  SectionId,
 } from "@/lib/types";
+import { getSectionOrder, isSectionVisible } from "@/lib/cvSections";
+import {
+  isPhotoFrame,
+  isProfilePhotoDataUrl,
+  normalizeProfilePhotoSize,
+} from "@/lib/profilePhoto";
 
 // A4 geometry in CSS pixels (1mm = 96/25.4 px).
 const MM = 96 / 25.4;
@@ -29,7 +34,7 @@ interface Block {
   node: ReactNode;
 }
 
-/** Single-column, ATS-safe document, auto-paginated into A4 pages. */
+/** Text-based resume document, auto-paginated into A4 pages. */
 export default function CVDocument({ cv }: { cv: CVData }) {
   const {
     template,
@@ -58,10 +63,10 @@ export default function CVDocument({ cv }: { cv: CVData }) {
   // Density spacing helpers
   const itemPadding =
     density === "compact"
-      ? "pb-1.5"
+      ? "pb-1"
       : density === "spacious"
       ? "pb-3.5"
-      : "pb-2.5";
+      : "pb-2";
 
   const listSpacing =
     density === "compact"
@@ -77,14 +82,14 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
   const SectionTitle = ({ children }: { children: string }) => (
     <h2
-      className={`text-[12px] font-bold uppercase ${
+      className={`text-[13px] font-bold uppercase ${
         isAcademic
-          ? "pt-2.5 pb-0.5 tracking-normal border-b-2"
+          ? "pt-1.5 pb-0.5 tracking-normal border-b-2"
           : isMinimal
-          ? "pt-2.5 pb-1 tracking-wide border-0 text-gray-800"
+          ? "pt-1.5 pb-0.5 tracking-wide border-0 text-gray-800"
           : isExecutive
-          ? "pt-3 pb-1 tracking-wider border-b-2"
-          : "pt-2.5 pb-1 tracking-wide border-b"
+          ? "pt-1 pb-0.5 tracking-wider border-b-2"
+          : "pt-1.5 pb-0.5 tracking-wide border-b"
       }`}
       style={headingStyle}
     >
@@ -100,17 +105,17 @@ export default function CVDocument({ cv }: { cv: CVData }) {
   ) => (
     <>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[12px] font-bold uppercase text-gray-900">
+        <span className="text-[13px] font-bold uppercase text-gray-900">
           {primary || "—"}
         </span>
-        <span className="whitespace-nowrap text-[10.5px] text-gray-600">
+        <span className="whitespace-nowrap text-[12px] text-gray-600">
           {right1}
         </span>
       </div>
       {(secondary || right2) && (
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[11.5px] italic text-gray-800">{secondary}</span>
-          <span className="whitespace-nowrap text-[10.5px] text-gray-600">
+          <span className="text-[13px] italic text-gray-800">{secondary}</span>
+          <span className="whitespace-nowrap text-[12px] text-gray-600">
             {right2}
           </span>
         </div>
@@ -127,43 +132,43 @@ export default function CVDocument({ cv }: { cv: CVData }) {
           e.location,
           dateRange(e.startDate, e.endDate, e.current)
         )}
-        <ul className={`mt-0.5 list-disc ${listSpacing} pl-4 text-[11.5px] leading-snug text-gray-800`}>
+        <ul className={`mt-0.5 list-disc ${listSpacing} pl-4 text-[13px] leading-snug text-gray-800`}>
           {e.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
         </ul>
       </div>
     ) : isExecutive ? (
       <div className={itemPadding}>
         <div className="flex items-baseline justify-between gap-2">
-          <div className="text-[12px] font-bold text-gray-950">
+          <div className="text-[13px] font-bold text-gray-950">
             {e.position}
             {e.company && <span className="font-semibold text-gray-700"> | {e.company}</span>}
           </div>
-          <span className="whitespace-nowrap text-[10.5px] font-medium text-gray-600">
+          <span className="whitespace-nowrap text-[12px] font-medium text-gray-600">
             {dateRange(e.startDate, e.endDate, e.current)}
           </span>
         </div>
         {e.location && (
-          <div className="text-[10.5px] text-gray-600 font-medium">{e.location}</div>
+          <div className="text-[12px] text-gray-600 font-medium">{e.location}</div>
         )}
-        <ul className={`mt-1 list-disc ${listSpacing} pl-4 text-[11.5px] leading-relaxed text-gray-800`}>
+        <ul className={`mt-1 list-disc ${listSpacing} pl-4 text-[13px] leading-relaxed text-gray-800`}>
           {e.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
         </ul>
       </div>
     ) : (
       <div className={itemPadding}>
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[12px] font-semibold text-gray-900">
+          <span className="text-[13px] font-semibold text-gray-900">
             {e.position}
             {e.company && <span className="font-normal">, {e.company}</span>}
           </span>
-          <span className="whitespace-nowrap text-[10.5px] text-gray-500">
+          <span className="whitespace-nowrap text-[12px] text-gray-500">
             {dateRange(e.startDate, e.endDate, e.current)}
           </span>
         </div>
         {e.location && (
-          <div className="text-[10.5px] italic text-gray-500">{e.location}</div>
+          <div className="text-[12px] italic text-gray-500">{e.location}</div>
         )}
-        <ul className={`mt-1 list-disc ${listSpacing} pl-4 text-[11.5px] leading-relaxed text-gray-700`}>
+        <ul className={`mt-1 list-disc ${listSpacing} pl-4 text-[13px] leading-relaxed text-gray-700`}>
           {e.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
         </ul>
       </div>
@@ -179,54 +184,62 @@ export default function CVDocument({ cv }: { cv: CVData }) {
           dateRange(e.startDate, e.endDate, false)
         )}
         {e.gpa && (
-          <div className="text-[11px] text-gray-700 font-medium">GPA: {e.gpa}</div>
+          <div className="text-[12px] text-gray-700 font-medium">GPA: {e.gpa}</div>
         )}
       </div>
     ) : (
       <div className={itemPadding}>
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[12px] font-semibold text-gray-900">
+          <span className="text-[13px] font-semibold text-gray-900">
             {e.school}
           </span>
-          <span className="whitespace-nowrap text-[10.5px] text-gray-500">
+          <span className="whitespace-nowrap text-[12px] text-gray-500">
             {dateRange(e.startDate, e.endDate, false)}
           </span>
         </div>
-        <div className="text-[11px] text-gray-700">
+        <div className="text-[12px] text-gray-700">
           {[e.degree, e.field].filter(Boolean).join(" - ")}
           {e.gpa && <span className="text-gray-500 font-medium"> · GPA {e.gpa}</span>}
         </div>
       </div>
     );
 
-  const renderProject = (pr: ProjectItem) =>
-    isAcademic ? (
-      <div className={itemPadding}>
-        {academicEntryHeader(pr.name, pr.tech, pr.link, "")}
-        <ul className={`mt-0.5 list-disc ${listSpacing} pl-4 text-[11.5px] leading-snug text-gray-800`}>
-          {pr.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
-        </ul>
-      </div>
-    ) : (
-      <div className={itemPadding}>
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[12px] font-semibold text-gray-900">
-            {pr.name}
-            {pr.tech && (
-              <span className="font-normal text-gray-500"> - {pr.tech}</span>
-            )}
-          </span>
-          {pr.link && (
-            <span className="text-[10.5px] text-gray-500">{pr.link}</span>
-          )}
+  const renderProject = (pr: ProjectItem) => (
+    <div className={itemPadding}>
+      {isAcademic ? (
+        academicEntryHeader(pr.name, pr.tech, "", "")
+      ) : (
+        <div className="text-[13px] font-semibold text-gray-900">
+          {pr.name}
+          {pr.tech && <span className="font-normal text-gray-500"> - {pr.tech}</span>}
         </div>
-        <ul className={`mt-0.5 list-disc ${listSpacing} pl-4 text-[11.5px] leading-relaxed text-gray-700`}>
-          {pr.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
-        </ul>
-      </div>
-    );
+      )}
+      {pr.link && (
+        <div className="break-all text-[12px] text-gray-500">{pr.link}</div>
+      )}
+      <ul className={`mt-0.5 list-disc ${listSpacing} pl-4 text-[13px] leading-relaxed text-gray-700`}>
+        {pr.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
+      </ul>
+    </div>
+  );
 
   const p = cv.personal;
+  const profilePhoto = isProfilePhotoDataUrl(p.photoDataUrl) ? p.photoDataUrl : "";
+  const photoFrame = isPhotoFrame(p.photoFrame) ? p.photoFrame : "circle";
+  const profilePhotoSize = normalizeProfilePhotoSize(p.photoSize);
+  const photoFrameClass =
+    photoFrame === "circle"
+      ? "rounded-full border border-slate-200"
+      : photoFrame === "rounded"
+      ? "rounded-xl border border-slate-200"
+      : photoFrame === "polaroid"
+      ? "rounded-sm border-4 border-b-[12px] border-white shadow-sm"
+      : "rounded-none border border-slate-200";
+  const profilePhotoClass = `${photoFrameClass} shrink-0 object-cover`;
+  const profilePhotoStyle = {
+    width: profilePhotoSize,
+    height: profilePhotoSize + (photoFrame === "polaroid" ? 8 : 0),
+  };
   const skills = cv.skills.filter((s) => s.name.trim());
   const awards = cv.awards.filter((a) => a.trim());
   const memberships = cv.memberships.filter((m) => m.trim());
@@ -251,71 +264,91 @@ export default function CVDocument({ cv }: { cv: CVData }) {
     const list: Block[] = [];
 
     // Header Block
-    list.push({
-      key: "header",
-      keepWithNext: false,
-      node: isAcademic ? (
-        <header className="pb-2 text-center">
-          <h1 className="text-[24px] font-bold uppercase tracking-[0.18em] text-gray-900">
-            {p.fullName}
-          </h1>
-          <div className="mt-1 text-[11px] text-gray-700">
-            {[p.email, p.phone, p.location, p.website, p.linkedin]
-              .filter(Boolean)
-              .join("  |  ")}
-          </div>
-        </header>
-      ) : isExecutive ? (
-        <header className="pb-2.5">
-          <div className="flex items-end justify-between border-b pb-2" style={{ borderColor: accent }}>
-            <div>
-              <h1 className="text-[26px] font-extrabold uppercase tracking-tight text-gray-950">
-                {p.fullName}
-              </h1>
-              {p.title && (
-                <div className="text-[13px] font-semibold tracking-wide" style={{ color: accent }}>
-                  {p.title}
+    if (isSectionVisible(cv, "personal")) {
+      list.push({
+        key: "header",
+        keepWithNext: false,
+        node: isAcademic ? (
+          <header className="pb-1.5 text-center">
+            {profilePhoto && (
+              <img src={profilePhoto} alt="Profile photo" className={`${profilePhotoClass} mx-auto mb-1.5`} style={profilePhotoStyle} />
+            )}
+            <h1 className="text-[24px] font-bold uppercase tracking-[0.18em] text-gray-900">
+              {p.fullName}
+            </h1>
+            <div className="mt-1 text-[12px] text-gray-700">
+              {[p.email, p.phone, p.location, p.website, p.linkedin]
+                .filter(Boolean)
+                .join("  |  ")}
+            </div>
+          </header>
+        ) : isExecutive ? (
+          <header className="pb-1.5">
+            <div className="flex items-end justify-between gap-3 border-b pb-1" style={{ borderColor: accent }}>
+              <div className="flex min-w-0 items-center gap-3">
+                {profilePhoto && (
+                  <img src={profilePhoto} alt="Profile photo" className={profilePhotoClass} style={profilePhotoStyle} />
+                )}
+                <div className="min-w-0">
+                  <h1 className="text-[26px] font-extrabold uppercase tracking-tight text-gray-950">
+                    {p.fullName}
+                  </h1>
+                  {p.title && (
+                    <div className="text-[13px] font-semibold tracking-wide" style={{ color: accent }}>
+                      {p.title}
+                    </div>
+                  )}
                 </div>
+              </div>
+              <div className="text-right text-[12px] leading-tight text-gray-600">
+                {[p.email, p.phone, p.location, p.website, p.linkedin]
+                  .filter(Boolean)
+                  .map((it, i) => (
+                    <div key={i}>{it}</div>
+                  ))}
+              </div>
+            </div>
+          </header>
+        ) : (
+          <header className={isModern ? "pb-1.5" : "pb-1.5 text-center"}>
+            <div className={`flex gap-3 ${isModern ? "items-start justify-between" : "flex-col items-center"}`}>
+              {!isModern && profilePhoto && (
+                <img src={profilePhoto} alt="Profile photo" className={profilePhotoClass} style={profilePhotoStyle} />
+              )}
+              <div className={isModern ? "min-w-0 flex-1" : "w-full text-center"}>
+                <h1
+                  className="text-[26px] font-bold leading-tight"
+                  style={{ color: isModern ? accent : "#111827" }}
+                >
+                  {p.fullName}
+                </h1>
+                {p.title && (
+                  <div className="text-[13px] font-medium text-gray-600">{p.title}</div>
+                )}
+                <div className={isModern ? "mt-1" : "mt-1 flex justify-center"}>
+                  <div className="text-[12px] leading-snug">
+                    {[p.email, p.phone, p.location, p.website, p.linkedin]
+                      .filter(Boolean)
+                      .map((it, i, arr) => (
+                        <span key={i}>
+                          {it}
+                          {i < arr.length - 1 && <span className="mx-1.5 opacity-50">•</span>}
+                        </span>
+                      ))}
+                  </div>
+                </div>
+              </div>
+              {isModern && profilePhoto && (
+                <img src={profilePhoto} alt="Profile photo" className={profilePhotoClass} style={profilePhotoStyle} />
               )}
             </div>
-            <div className="text-right text-[10.5px] leading-tight text-gray-600">
-              {[p.email, p.phone, p.location, p.website, p.linkedin]
-                .filter(Boolean)
-                .map((it, i) => (
-                  <div key={i}>{it}</div>
-                ))}
-            </div>
-          </div>
-        </header>
-      ) : (
-        <header className={isModern ? "pb-2" : "pb-2 text-center"}>
-          <h1
-            className="text-[26px] font-bold leading-tight"
-            style={{ color: isModern ? accent : "#111827" }}
-          >
-            {p.fullName}
-          </h1>
-          {p.title && (
-            <div className="text-[13px] font-medium text-gray-600">{p.title}</div>
-          )}
-          <div className={isModern ? "mt-1" : "mt-1 flex justify-center"}>
-            <div className="text-[11px] leading-snug">
-              {[p.email, p.phone, p.location, p.website, p.linkedin]
-                .filter(Boolean)
-                .map((it, i, arr) => (
-                  <span key={i}>
-                    {it}
-                    {i < arr.length - 1 && <span className="mx-1.5 opacity-50">•</span>}
-                  </span>
-                ))}
-            </div>
-          </div>
-          {isModern && (
-            <div className="mt-2 h-[3px] w-full" style={{ background: accent }} />
-          )}
-        </header>
-      ),
-    });
+            {isModern && (
+              <div className="mt-1.5 h-[3px] w-full" style={{ background: accent }} />
+            )}
+          </header>
+        ),
+      });
+    }
 
     const addSection = (key: string, title: string) =>
       list.push({
@@ -324,39 +357,10 @@ export default function CVDocument({ cv }: { cv: CVData }) {
         node: <SectionTitle>{title}</SectionTitle>,
       });
 
-    const defaultOrder: SectionId[] = isAcademic
-      ? [
-          "summary",
-          "education",
-          "experience",
-          "projects",
-          "leadership",
-          "publications",
-          "skills",
-          "certifications",
-          "awards",
-          "memberships",
-          "languages",
-        ]
-      : [
-          "summary",
-          "experience",
-          "education",
-          "skills",
-          "projects",
-          "certifications",
-          "leadership",
-          "publications",
-          "awards",
-          "memberships",
-          "languages",
-        ];
-
-    const activeOrder =
-      sectionOrder && sectionOrder.length > 0 ? sectionOrder : defaultOrder;
+    const activeOrder = getSectionOrder(cv);
 
     activeOrder.forEach((secId) => {
-      if (hiddenSections.includes(secId)) return;
+      if (!isSectionVisible(cv, secId) || secId === "personal") return;
 
       switch (secId) {
         case "summary":
@@ -366,7 +370,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
               key: "summary",
               keepWithNext: false,
               node: (
-                <p className="pb-2 text-[11.5px] leading-relaxed text-gray-800">
+                <p className="pb-1.5 text-[13px] leading-relaxed text-gray-800">
                   {cv.summary}
                 </p>
               ),
@@ -407,7 +411,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
               key: "skills",
               keepWithNext: false,
               node: (
-                <div className="pb-2 text-[11.5px] leading-relaxed text-gray-800 space-y-0.5">
+                <div className="pb-1.5 text-[13px] leading-relaxed text-gray-800 space-y-0.5">
                   {skills.map((s) => (
                     <div key={s.id} className="flex flex-wrap items-baseline gap-1">
                       <span className="font-semibold text-gray-900">{s.name}:</span>
@@ -440,7 +444,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
               key: "cert",
               keepWithNext: false,
               node: (
-                <ul className="space-y-0.5 pb-2 text-[11.5px] text-gray-800">
+                <ul className="space-y-0.5 pb-1.5 text-[13px] text-gray-800">
                   {cv.certifications.map((c) => (
                     <li key={c.id}>
                       <span className="font-semibold text-gray-900">{c.name}</span>
@@ -474,7 +478,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
               key: "pub",
               keepWithNext: false,
               node: (
-                <ol className="list-decimal space-y-1 pl-4 pb-2 text-[11.5px] leading-snug text-gray-800">
+                <ol className="list-decimal space-y-1 pl-4 pb-1.5 text-[13px] leading-snug text-gray-800">
                   {publications.map((pub) => {
                     const meta = [pub.venue, pub.year].filter(Boolean).join(", ");
                     return (
@@ -501,7 +505,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
               key: "awards",
               keepWithNext: false,
               node: (
-                <ul className="list-disc space-y-0.5 pb-2 pl-4 text-[11.5px] leading-relaxed text-gray-800">
+                <ul className="list-disc space-y-0.5 pb-1.5 pl-4 text-[13px] leading-relaxed text-gray-800">
                   {awards.map((a, i) => (
                     <li key={i}>{a}</li>
                   ))}
@@ -518,7 +522,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
               key: "memb",
               keepWithNext: false,
               node: (
-                <ul className="space-y-0.5 pb-2 text-[11.5px] text-gray-800">
+                <ul className="space-y-0.5 pb-1.5 text-[13px] text-gray-800">
                   {memberships.map((m, i) => (
                     <li key={i}>{m}</li>
                   ))}
@@ -535,7 +539,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
               key: "lang",
               keepWithNext: false,
               node: (
-                <p className="pb-2 text-[11.5px] text-gray-800">
+                <p className="pb-1.5 text-[13px] text-gray-800">
                   {cv.languages
                     .filter((l) => l.name.trim())
                     .map((l) => (l.level ? `${l.name} (${l.level})` : l.name))
@@ -576,15 +580,17 @@ export default function CVDocument({ cv }: { cv: CVData }) {
       const b = blocks[i];
       const h = heights[i];
 
-      let sectionHeight = h;
-      if (b.keepWithNext) {
-        for (let j = i + 1; j < blocks.length; j++) {
-          if (blocks[j].keepWithNext) break;
-          sectionHeight += heights[j];
-        }
+      // Keep a heading with the next block(s) that also request this behavior,
+      // then stop. Do not group the entire section or long sections leave large
+      // empty gaps at the bottom of the previous page.
+      let keepGroupHeight = h;
+      let groupEnd = i;
+      while (blocks[groupEnd]?.keepWithNext && groupEnd + 1 < blocks.length) {
+        groupEnd++;
+        keepGroupHeight += heights[groupEnd];
       }
 
-      const wouldOverflow = used + sectionHeight > LIMIT;
+      const wouldOverflow = used + keepGroupHeight > LIMIT;
 
       if (wouldOverflow && result[cur].length > 0) {
         result.push([]);
@@ -642,7 +648,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
         if (valid.length === 0) return null;
         return (
           <div key={pageIdx} className={sheetClass}>
-            <div className="px-12 py-9 flex flex-col min-h-[297mm] justify-between">
+            <div className="cv-page-content px-12 py-9 flex flex-col min-h-[297mm] justify-between">
               <div>
                 {valid.map((i) => (
                   <div key={blocks[i].key} className="cv-block">
@@ -652,7 +658,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
               </div>
               {/* Page Number indicator */}
               {resolvedPages.length > 1 && (
-                <div className="mt-4 pt-2 border-t border-gray-200 text-center text-[9.5px] text-gray-400 select-none">
+                <div className="cv-page-number mt-4 pt-2 border-t border-gray-200 text-center text-[9.5px] text-gray-400 select-none">
                   Page {pageIdx + 1} of {resolvedPages.length}
                 </div>
               )}

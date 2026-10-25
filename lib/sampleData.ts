@@ -9,6 +9,8 @@ export const emptyCV: CVData = {
     location: "",
     website: "",
     linkedin: "",
+    photoFrame: "circle",
+    photoSize: 56,
   },
   summary: "",
   experience: [],
