@@ -6,7 +6,8 @@
     "dev": "next dev --port 3001",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:timeline": "tsc --target ES2020 --module commonjs --moduleResolution node --strict --skipLibCheck --outDir .next/timeline-tests tests/timeline.test.ts && node --test .next/timeline-tests/tests/timeline.test.js"
   },
   "dependencies": {
     "next": "14.2.5",

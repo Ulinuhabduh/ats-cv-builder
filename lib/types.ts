@@ -43,6 +43,10 @@ export interface ProjectItem {
   name: string;
   link: string;
   tech: string;
+  /** Optional for projects saved before date fields were added. */
+  startDate?: string;
+  endDate?: string;
+  current?: boolean;
   bullets: string[];
 }
 

@@ -5,6 +5,7 @@ A web platform for building text-based resumes and checking common CV content si
 ## Features
 
 - **Editor + Live Preview** — fill in the form and see the result instantly at A4 size.
+- **Chronological timelines** — dated entries appear newest first in preview, PDF and text exports, without changing the editor order. Ongoing entries come first; entries with missing or unrecognized dates retain their relative form order after dated entries. Projects have optional date fields.
 - **Optional profile photo** — choose Circle, Rounded, Square, or Polaroid frames and adjust its size; optimized in the browser, shown in preview/PDF, and omitted from text exports and AI review. A photo may reduce ATS compatibility.
 - **Auto-paginated A4 preview** — content flows into real A4 pages; entries are never split across a page break, so the preview matches the exported PDF.
 - **5 resume templates** — Classic, Modern, and Minimal use safer single-column layouts; Academic and Executive are more visual. No template guarantees compatibility with every ATS.
@@ -53,6 +54,7 @@ lib/
   store.ts          # Zustand state + localStorage persistence
   atsAnalyzer.ts    # ATS scoring heuristics + keyword analysis
   projectIO.ts      # export/import of .cvproj.json project files
+  timeline.ts       # display-only date parsing and chronological ordering
   profilePhoto.ts   # profile-photo data URL validation and size limits
   sampleData.ts     # sample data & empty template
 ```

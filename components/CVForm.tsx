@@ -88,6 +88,16 @@ export const SECTIONS: { id: SectionId; label: string; icon: IconName }[] = [
   { id: "languages", label: "Languages", icon: "globe" },
 ];
 
+function TimelineSortingHint({ freeText = false }: { freeText?: boolean }) {
+  return (
+    <p className="mb-3 text-[11px] leading-relaxed text-slate-500">
+      Preview and exports show ongoing and recent entries first. {freeText
+        ? "Put dates at the end in parentheses, e.g. (2024), (2020–2023), or (Since 2020)."
+        : "Use dates like 2024, Jan 2024, or 2024-01 for automatic sorting."} Entries without a recognized date follow the form order.
+    </p>
+  );
+}
+
 export default function CVForm({ active }: { active: SectionId }) {
   const {
     cv,
@@ -377,7 +387,7 @@ export default function CVForm({ active }: { active: SectionId }) {
       return (
         <Section
           title="Work Experience"
-          desc="List positions in reverse-chronological order. Use bullet points starting with action verbs."
+          desc="Add your positions and use bullet points starting with action verbs."
           icon={<Icon name="briefcase" className="h-4 w-4" />}
           badge={
             <span className="rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">
@@ -394,6 +404,7 @@ export default function CVForm({ active }: { active: SectionId }) {
             </Button>
           }
         >
+          <TimelineSortingHint />
           <div className="space-y-4">
             {showVerbHelper && <ActionVerbHelper />}
 
@@ -492,6 +503,7 @@ export default function CVForm({ active }: { active: SectionId }) {
             </span>
           }
         >
+          <TimelineSortingHint />
           <div className="space-y-4">
             {cv.education.map((e, idx) => (
               <EntryCard
@@ -636,6 +648,7 @@ export default function CVForm({ active }: { active: SectionId }) {
             </span>
           }
         >
+          <TimelineSortingHint />
           <div className="space-y-4">
             {cv.projects.map((pr, idx) => (
               <EntryCard
@@ -671,6 +684,28 @@ export default function CVForm({ active }: { active: SectionId }) {
                       onChange={(ev) => updateProject(pr.id, { link: ev.target.value })}
                     />
                   </Field>
+                  <Field label="Start Date (optional)">
+                    <Input
+                      value={pr.startDate || ""}
+                      placeholder="e.g. Jan 2024"
+                      onChange={(ev) => updateProject(pr.id, { startDate: ev.target.value })}
+                    />
+                  </Field>
+                  <Field label="End Date (optional)">
+                    <Input
+                      value={pr.current ? "Present" : pr.endDate || ""}
+                      placeholder="e.g. Dec 2024"
+                      disabled={pr.current}
+                      onChange={(ev) => updateProject(pr.id, { endDate: ev.target.value })}
+                    />
+                  </Field>
+                </div>
+                <div className="mt-2.5">
+                  <Checkbox
+                    label="Currently working on this project"
+                    checked={pr.current === true}
+                    onChange={(checked) => updateProject(pr.id, { current: checked })}
+                  />
                 </div>
                 <div className="mt-3">
                   <Field label="Description & Metrics (one line = one bullet)">
@@ -705,6 +740,7 @@ export default function CVForm({ active }: { active: SectionId }) {
             </span>
           }
         >
+          <TimelineSortingHint />
           <div className="space-y-3">
             {cv.certifications.map((c, idx) => (
               <div
@@ -776,6 +812,7 @@ export default function CVForm({ active }: { active: SectionId }) {
             </span>
           }
         >
+          <TimelineSortingHint />
           <div className="space-y-4">
             {cv.leadership.map((e, idx) => (
               <EntryCard
@@ -867,6 +904,7 @@ export default function CVForm({ active }: { active: SectionId }) {
             </span>
           }
         >
+          <TimelineSortingHint />
           <div className="space-y-4">
             {cv.publications.map((p, idx) => (
               <EntryCard
@@ -937,6 +975,7 @@ export default function CVForm({ active }: { active: SectionId }) {
             </span>
           }
         >
+          <TimelineSortingHint freeText />
           <Textarea
             rows={6}
             value={cv.awards.join("\n")}
@@ -958,6 +997,7 @@ export default function CVForm({ active }: { active: SectionId }) {
             </span>
           }
         >
+          <TimelineSortingHint freeText />
           <Textarea
             rows={5}
             value={cv.memberships.join("\n")}

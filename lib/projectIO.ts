@@ -1,5 +1,6 @@
 import { CVData, SectionId, SkillItem } from "./types";
 import { getSectionOrder, isSectionVisible } from "./cvSections";
+import { sortResumeTimelines } from "./timeline";
 import { emptyCV } from "./sampleData";
 import {
   isPhotoFrame,
@@ -72,6 +73,7 @@ function experienceLines(item: CVData["experience"][number]): string[] {
 }
 
 function getResumeSections(cv: CVData): ResumeSection[] {
+  cv = sortResumeTimelines(cv);
   const sectionContent: Partial<Record<SectionId, Omit<ResumeSection, "id">>> = {
     summary: cv.summary.trim()
       ? { title: "PROFESSIONAL SUMMARY", lines: [cv.summary.trim()] }
@@ -112,11 +114,15 @@ function getResumeSections(cv: CVData): ResumeSection[] {
       title: "PROJECTS",
       lines: cv.projects
         .filter((item) => [item.name, item.link, item.tech, ...item.bullets].some((value) => value.trim()))
-        .flatMap((item) => [
-          [item.name.trim(), item.tech.trim()].filter(Boolean).join(" | "),
-          item.link.trim(),
-          ...item.bullets.filter((bullet) => bullet.trim()).map((bullet) => `- ${bullet.trim()}`),
-        ].filter(Boolean)),
+        .flatMap((item) => {
+          const dates = dateRange(item.startDate || "", item.endDate || "", item.current === true);
+          const heading = [item.name.trim(), item.tech.trim()].filter(Boolean).join(" | ");
+          return [
+            heading ? `${heading}${dates ? ` (${dates})` : ""}` : dates,
+            item.link.trim(),
+            ...item.bullets.filter((bullet) => bullet.trim()).map((bullet) => `- ${bullet.trim()}`),
+          ].filter(Boolean);
+        }),
     },
     certifications: {
       title: "CERTIFICATIONS",

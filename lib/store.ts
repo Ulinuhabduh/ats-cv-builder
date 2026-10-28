@@ -263,7 +263,7 @@ export const useCVStore = create<CVState>()(
             ...s.cv,
             projects: [
               ...s.cv.projects,
-              { id: uid(), name: "", link: "", tech: "", bullets: [""] },
+              { id: uid(), name: "", link: "", tech: "", startDate: "", endDate: "", current: false, bullets: [""] },
             ],
           },
         })),

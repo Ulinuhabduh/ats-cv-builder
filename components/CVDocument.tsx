@@ -8,6 +8,7 @@ import {
   ProjectItem,
 } from "@/lib/types";
 import { getSectionOrder, isSectionVisible } from "@/lib/cvSections";
+import { sortResumeTimelines } from "@/lib/timeline";
 import {
   isPhotoFrame,
   isProfilePhotoDataUrl,
@@ -204,25 +205,32 @@ export default function CVDocument({ cv }: { cv: CVData }) {
       </div>
     );
 
-  const renderProject = (pr: ProjectItem) => (
-    <div className={itemPadding}>
-      {isAcademic ? (
-        academicEntryHeader(pr.name, pr.tech, "", "")
-      ) : (
-        <div className="text-[13px] font-semibold text-gray-900">
-          {pr.name}
-          {pr.tech && <span className="font-normal text-gray-500"> - {pr.tech}</span>}
-        </div>
-      )}
-      {pr.link && (
-        <div className="break-all text-[12px] text-gray-500">{pr.link}</div>
-      )}
-      <ul className={`mt-0.5 list-disc ${listSpacing} pl-4 text-[13px] leading-relaxed text-gray-700`}>
-        {pr.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
-      </ul>
-    </div>
-  );
+  const renderProject = (pr: ProjectItem) => {
+    const dates = dateRange(pr.startDate || "", pr.endDate || "", pr.current === true);
+    return (
+      <div className={itemPadding}>
+        {isAcademic ? (
+          academicEntryHeader(pr.name, pr.tech, "", dates)
+        ) : (
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="text-[13px] font-semibold text-gray-900">
+              {pr.name}
+              {pr.tech && <span className="font-normal text-gray-500"> - {pr.tech}</span>}
+            </div>
+            {dates && <span className="whitespace-nowrap text-[12px] text-gray-500">{dates}</span>}
+          </div>
+        )}
+        {pr.link && (
+          <div className="break-all text-[12px] text-gray-500">{pr.link}</div>
+        )}
+        <ul className={`mt-0.5 list-disc ${listSpacing} pl-4 text-[13px] leading-relaxed text-gray-700`}>
+          {pr.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
+        </ul>
+      </div>
+    );
+  };
 
+  const displayCV = useMemo(() => sortResumeTimelines(cv), [cv]);
   const p = cv.personal;
   const profilePhoto = isProfilePhotoDataUrl(p.photoDataUrl) ? p.photoDataUrl : "";
   const photoFrame = isPhotoFrame(p.photoFrame) ? p.photoFrame : "circle";
@@ -241,9 +249,9 @@ export default function CVDocument({ cv }: { cv: CVData }) {
     height: profilePhotoSize + (photoFrame === "polaroid" ? 8 : 0),
   };
   const skills = cv.skills.filter((s) => s.name.trim());
-  const awards = cv.awards.filter((a) => a.trim());
-  const memberships = cv.memberships.filter((m) => m.trim());
-  const publications = cv.publications.filter(
+  const awards = displayCV.awards.filter((a) => a.trim());
+  const memberships = displayCV.memberships.filter((m) => m.trim());
+  const publications = displayCV.publications.filter(
     (pub) => pub.title.trim() || pub.authors.trim() || pub.venue.trim()
   );
 
@@ -254,10 +262,10 @@ export default function CVDocument({ cv }: { cv: CVData }) {
   const hasProjectContent = (pr: ProjectItem) =>
     pr.name.trim() || pr.tech.trim() || pr.link.trim() || pr.bullets.some((b) => b.trim());
 
-  const expItems = cv.experience.filter(hasContent);
-  const eduItems = cv.education.filter(hasEduContent);
-  const prjItems = cv.projects.filter(hasProjectContent);
-  const leadItems = cv.leadership.filter(hasContent);
+  const expItems = displayCV.experience.filter(hasContent);
+  const eduItems = displayCV.education.filter(hasEduContent);
+  const prjItems = displayCV.projects.filter(hasProjectContent);
+  const leadItems = displayCV.leadership.filter(hasContent);
 
   // ---- Build the ordered list of blocks dynamically ----
   const blocks = useMemo<Block[]>(() => {
@@ -445,7 +453,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
               keepWithNext: false,
               node: (
                 <ul className="space-y-0.5 pb-1.5 text-[13px] text-gray-800">
-                  {cv.certifications.map((c) => (
+                  {displayCV.certifications.map((c) => (
                     <li key={c.id}>
                       <span className="font-semibold text-gray-900">{c.name}</span>
                       {c.issuer && <span className="text-gray-600"> — {c.issuer}</span>}
