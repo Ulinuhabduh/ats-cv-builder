@@ -15,8 +15,10 @@ import {
   SpacingDensity,
   DocumentFontSize,
   SectionId,
+  CVLanguage,
 } from "./types";
 import { emptyCV, sampleCV, RESUME_PRESETS } from "./sampleData";
+import { normalizeCVLanguage } from "./cvLanguage";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -46,6 +48,7 @@ interface CVState {
   setFontFamily: (f: FontFamily) => void;
   setDensity: (d: SpacingDensity) => void;
   setFontSize: (s: DocumentFontSize) => void;
+  setLanguage: (language: CVLanguage) => void;
   setSectionOrder: (order: SectionId[]) => void;
   toggleSectionVisibility: (sectionId: SectionId) => void;
   // skills
@@ -103,7 +106,7 @@ export const useCVStore = create<CVState>()(
       cv: emptyCV,
       jobDescription: "",
 
-      setData: (data) => set({ cv: data }),
+      setData: (data) => set({ cv: { ...data, language: normalizeCVLanguage(data.language) } }),
       loadSample: () => set({ cv: sampleCV }),
       loadPreset: (presetId) => {
         const found = RESUME_PRESETS.find((p) => p.id === presetId);
@@ -122,6 +125,8 @@ export const useCVStore = create<CVState>()(
       setFontFamily: (f) => set((s) => ({ cv: { ...s.cv, fontFamily: f } })),
       setDensity: (d) => set((s) => ({ cv: { ...s.cv, density: d } })),
       setFontSize: (fontSize) => set((s) => ({ cv: { ...s.cv, fontSize } })),
+      setLanguage: (language) =>
+        set((s) => ({ cv: { ...s.cv, language: normalizeCVLanguage(language) } })),
 
       setSectionOrder: (order) => set((s) => ({ cv: { ...s.cv, sectionOrder: order } })),
       toggleSectionVisibility: (sectionId) =>
@@ -474,7 +479,7 @@ export const useCVStore = create<CVState>()(
         return {
           ...c,
           ...p,
-          cv: merged,
+          cv: { ...merged, language: normalizeCVLanguage(merged.language) },
         };
       },
     }

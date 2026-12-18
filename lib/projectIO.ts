@@ -1,6 +1,11 @@
 import { CVData, SectionId, SkillItem } from "./types";
 import { getSectionOrder, isSectionVisible } from "./cvSections";
-import { sortResumeTimelines } from "./timeline";
+import { sortResumeTimelines, isPresentDateValue } from "./timeline";
+import {
+  getCVOutputText,
+  getExportSectionTitle,
+  normalizeCVLanguage,
+} from "./cvLanguage";
 import { emptyCV } from "./sampleData";
 import {
   isPhotoFrame,
@@ -55,17 +60,25 @@ interface ResumeSection {
   lines: string[];
 }
 
-function dateRange(start: string, end: string, current = false): string {
-  const right = current ? "Present" : end.trim();
+function dateRange(
+  start: string,
+  end: string,
+  current: boolean,
+  presentLabel: string
+): string {
+  const right = current || isPresentDateValue(end) ? presentLabel : end.trim();
   return [start.trim(), right].filter(Boolean).join(" - ");
 }
 
-function experienceLines(item: CVData["experience"][number]): string[] {
+function experienceLines(
+  item: CVData["experience"][number],
+  presentLabel: string
+): string[] {
   const heading = [item.position, item.company, item.location]
     .map((value) => value.trim())
     .filter(Boolean)
     .join(" | ");
-  const dates = dateRange(item.startDate, item.endDate, item.current);
+  const dates = dateRange(item.startDate, item.endDate, item.current, presentLabel);
   return [
     heading ? `${heading}${dates ? ` (${dates})` : ""}` : dates,
     ...item.bullets.filter((bullet) => bullet.trim()).map((bullet) => `- ${bullet.trim()}`),
@@ -74,48 +87,57 @@ function experienceLines(item: CVData["experience"][number]): string[] {
 
 function getResumeSections(cv: CVData): ResumeSection[] {
   cv = sortResumeTimelines(cv);
+  const text = getCVOutputText(cv.language);
   const sectionContent: Partial<Record<SectionId, Omit<ResumeSection, "id">>> = {
     summary: cv.summary.trim()
-      ? { title: "PROFESSIONAL SUMMARY", lines: [cv.summary.trim()] }
+      ? {
+          title: getExportSectionTitle("summary", cv.language),
+          lines: [cv.summary.trim()],
+        }
       : undefined,
     experience: {
-      title: "WORK EXPERIENCE",
+      title: getExportSectionTitle("experience", cv.language),
       lines: cv.experience
         .filter((item) =>
           [item.position, item.company, item.location, ...item.bullets].some((value) => value.trim())
         )
-        .flatMap(experienceLines),
+        .flatMap((item) => experienceLines(item, text.present)),
     },
     education: {
-      title: "EDUCATION",
+      title: getExportSectionTitle("education", cv.language),
       lines: cv.education
         .filter((item) =>
           [item.school, item.degree, item.field, item.location, item.gpa].some((value) => value.trim())
         )
         .flatMap((item) => {
-          const dates = dateRange(item.startDate, item.endDate);
+          const dates = dateRange(item.startDate, item.endDate, false, text.present);
           const heading = [item.school, item.location].map((value) => value.trim()).filter(Boolean).join(" | ");
           const degree = [item.degree.trim(), item.field.trim()].filter(Boolean).join(" in ");
           return [
             heading ? `${heading}${dates ? ` (${dates})` : ""}` : dates,
             degree,
-            item.gpa.trim() ? `GPA: ${item.gpa.trim()}` : "",
+            item.gpa.trim() ? `${text.gpa}: ${item.gpa.trim()}` : "",
           ].filter(Boolean);
         }),
     },
     skills: {
-      title: "TECHNICAL SKILLS",
+      title: getExportSectionTitle("skills", cv.language),
       lines: cv.skills
         .map((item) => ({ name: item.name.trim(), technologies: item.technologies.trim() }))
         .filter((item) => item.name || item.technologies)
         .map((item) => `- ${item.name}${item.name && item.technologies ? ": " : ""}${item.technologies}`),
     },
     projects: {
-      title: "PROJECTS",
+      title: getExportSectionTitle("projects", cv.language),
       lines: cv.projects
         .filter((item) => [item.name, item.link, item.tech, ...item.bullets].some((value) => value.trim()))
         .flatMap((item) => {
-          const dates = dateRange(item.startDate || "", item.endDate || "", item.current === true);
+          const dates = dateRange(
+            item.startDate || "",
+            item.endDate || "",
+            item.current === true,
+            text.present
+          );
           const heading = [item.name.trim(), item.tech.trim()].filter(Boolean).join(" | ");
           return [
             heading ? `${heading}${dates ? ` (${dates})` : ""}` : dates,
@@ -125,21 +147,21 @@ function getResumeSections(cv: CVData): ResumeSection[] {
         }),
     },
     certifications: {
-      title: "CERTIFICATIONS",
+      title: getExportSectionTitle("certifications", cv.language),
       lines: cv.certifications
         .filter((item) => [item.name, item.issuer, item.date].some((value) => value.trim()))
         .map((item) => `- ${[item.name.trim(), item.issuer.trim(), item.date.trim()].filter(Boolean).join(" | ")}`),
     },
     leadership: {
-      title: "LEADERSHIP & VOLUNTEERING",
+      title: getExportSectionTitle("leadership", cv.language),
       lines: cv.leadership
         .filter((item) =>
           [item.position, item.company, item.location, ...item.bullets].some((value) => value.trim())
         )
-        .flatMap(experienceLines),
+        .flatMap((item) => experienceLines(item, text.present)),
     },
     publications: {
-      title: "PUBLICATIONS & RESEARCH",
+      title: getExportSectionTitle("publications", cv.language),
       lines: cv.publications
         .filter((item) => [item.title, item.venue, item.authors, item.year, item.link].some((value) => value.trim()))
         .map((item) =>
@@ -149,15 +171,15 @@ function getResumeSections(cv: CVData): ResumeSection[] {
         ),
     },
     awards: {
-      title: "HONORS & AWARDS",
+      title: getExportSectionTitle("awards", cv.language),
       lines: cv.awards.filter((item) => item.trim()).map((item) => `- ${item.trim()}`),
     },
     memberships: {
-      title: "MEMBERSHIPS & AFFILIATIONS",
+      title: getExportSectionTitle("memberships", cv.language),
       lines: cv.memberships.filter((item) => item.trim()).map((item) => `- ${item.trim()}`),
     },
     languages: {
-      title: "LANGUAGES",
+      title: getExportSectionTitle("languages", cv.language),
       lines: cv.languages
         .filter((item) => item.name.trim())
         .map((item) => `- ${item.name.trim()}${item.level.trim() ? ` (${item.level.trim()})` : ""}`),
@@ -191,7 +213,7 @@ function getResumeHeader(cv: CVData): string {
 /** Generate a plain-text resume in the same order and visibility as the CV preview. */
 export function generatePlainText(cv: CVData): string {
   const sections = getResumeSections(cv).map((section) =>
-    `${section.title}\n${section.lines.join("\n")}`
+    `${section.title.toUpperCase()}\n${section.lines.join("\n")}`
   );
   return [getResumeHeader(cv), ...sections].filter(Boolean).join("\n\n");
 }
@@ -211,8 +233,7 @@ export function generateMarkdown(cv: CVData): string {
       ].filter(Boolean).join("\n")
     : "";
   const sections = getResumeSections(cv).map((section) => {
-    const title = section.title.toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
-    return `## ${title}\n${section.lines.join("\n")}`;
+    return `## ${section.title}\n${section.lines.join("\n")}`;
   });
   return [markdownHeader, ...sections].filter(Boolean).join("\n\n");
 }
@@ -302,6 +323,7 @@ export function parseProject(raw: string): ParsedProject {
     memberships: Array.isArray(src.memberships) ? src.memberships : [],
     template: src.template ?? emptyCV.template,
     accentColor: src.accentColor ?? emptyCV.accentColor,
+    language: normalizeCVLanguage(src.language),
     fontFamily: src.fontFamily ?? emptyCV.fontFamily,
     density: src.density ?? emptyCV.density,
     fontSize: src.fontSize ?? emptyCV.fontSize,

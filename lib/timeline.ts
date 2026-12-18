@@ -17,6 +17,10 @@ const MONTHS: Record<string, number> = {
 
 const PRESENT = /^(present|current|currently|now|ongoing|sekarang|saat ini|hingga sekarang|sedang berlangsung)$/i;
 
+export function isPresentDateValue(value: string | undefined): boolean {
+  return typeof value === "string" && PRESENT.test(value.trim());
+}
+
 /** Parse explicit resume dates without guessing from arbitrary text or locale-specific Date.parse. */
 export function parseTimelineDate(value: string | undefined): number | null {
   if (typeof value !== "string") return null;
@@ -79,7 +83,7 @@ type SortKey = { ongoing: boolean; recent: number | null; start: number | null }
 
 function rangeKey(range: TimelineRange): SortKey | null {
   const start = parseTimelineDate(range.startDate);
-  const ongoing = range.current === true || (typeof range.endDate === "string" && PRESENT.test(range.endDate.trim()));
+  const ongoing = range.current === true || isPresentDateValue(range.endDate);
   const recent = ongoing ? start : parseTimelineDate(range.endDate) ?? start;
   return ongoing || recent !== null ? { ongoing, recent, start } : null;
 }
@@ -102,7 +106,7 @@ function freeTextKey(text: string): SortKey | null {
   if (!range) return null;
   const start = parseTimelineDate(range[1]);
   const end = parseTimelineDate(range[2]);
-  const ongoing = PRESENT.test(range[2].trim());
+  const ongoing = isPresentDateValue(range[2]);
   if (start === null || (end === null && !ongoing)) return null;
   return rangeKey({ startDate: range[1], endDate: range[2] });
 }

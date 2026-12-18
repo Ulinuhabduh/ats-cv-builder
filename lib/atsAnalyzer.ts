@@ -61,6 +61,8 @@ const STOPWORDS = new Set([
   "language", "languages", "awards", "honors", "leadership", "publication", "publications",
   "membership", "memberships", "affiliation", "affiliations",
   "pengalaman", "tahun", "kemampuan", "keterampilan", "mampu", "memiliki",
+  "ringkasan", "kerja", "pendidikan", "sertifikasi", "kepemimpinan", "publikasi",
+  "penghargaan", "keanggotaan", "afiliasi", "bahasa",
 ]);
 
 const SHORT_KEYWORDS = new Set(["r"]);

@@ -8,7 +8,12 @@ import {
   ProjectItem,
 } from "@/lib/types";
 import { getSectionOrder, isSectionVisible } from "@/lib/cvSections";
-import { sortResumeTimelines } from "@/lib/timeline";
+import { sortResumeTimelines, isPresentDateValue } from "@/lib/timeline";
+import {
+  getCVOutputText,
+  getPreviewSectionTitle,
+  normalizeCVLanguage,
+} from "@/lib/cvLanguage";
 import {
   isPhotoFrame,
   isProfilePhotoDataUrl,
@@ -23,8 +28,8 @@ const CONTENT_H = PAGE_H - PAD_Y * 2;
 const SAFETY = 28;
 const LIMIT = CONTENT_H - SAFETY;
 
-function dateRange(start: string, end: string, current: boolean) {
-  const right = current ? "Present" : end;
+function dateRange(start: string, end: string, current: boolean, presentLabel: string) {
+  const right = current || isPresentDateValue(end) ? presentLabel : end;
   if (start && right) return `${start} – ${right}`;
   return start || right || "";
 }
@@ -46,6 +51,9 @@ export default function CVDocument({ cv }: { cv: CVData }) {
     hiddenSections = [],
     sectionOrder,
   } = cv;
+
+  const language = normalizeCVLanguage(cv.language);
+  const cvText = getCVOutputText(language);
 
   const isMinimal = template === "minimal";
   const isModern = template === "modern";
@@ -131,7 +139,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
           e.company,
           e.position,
           e.location,
-          dateRange(e.startDate, e.endDate, e.current)
+          dateRange(e.startDate, e.endDate, e.current, cvText.present)
         )}
         <ul className={`mt-0.5 list-disc ${listSpacing} pl-4 text-[13px] leading-snug text-gray-800`}>
           {e.bullets.filter((b) => b.trim()).map((b, i) => <li key={i}>{b}</li>)}
@@ -145,7 +153,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
             {e.company && <span className="font-semibold text-gray-700"> | {e.company}</span>}
           </div>
           <span className="whitespace-nowrap text-[12px] font-medium text-gray-600">
-            {dateRange(e.startDate, e.endDate, e.current)}
+            {dateRange(e.startDate, e.endDate, e.current, cvText.present)}
           </span>
         </div>
         {e.location && (
@@ -163,7 +171,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
             {e.company && <span className="font-normal">, {e.company}</span>}
           </span>
           <span className="whitespace-nowrap text-[12px] text-gray-500">
-            {dateRange(e.startDate, e.endDate, e.current)}
+            {dateRange(e.startDate, e.endDate, e.current, cvText.present)}
           </span>
         </div>
         {e.location && (
@@ -182,10 +190,12 @@ export default function CVDocument({ cv }: { cv: CVData }) {
           e.school,
           [e.degree, e.field].filter(Boolean).join(", "),
           e.location,
-          dateRange(e.startDate, e.endDate, false)
+          dateRange(e.startDate, e.endDate, false, cvText.present)
         )}
         {e.gpa && (
-          <div className="text-[12px] text-gray-700 font-medium">GPA: {e.gpa}</div>
+          <div className="text-[12px] text-gray-700 font-medium">
+            {cvText.gpa}: {e.gpa}
+          </div>
         )}
       </div>
     ) : (
@@ -195,18 +205,18 @@ export default function CVDocument({ cv }: { cv: CVData }) {
             {e.school}
           </span>
           <span className="whitespace-nowrap text-[12px] text-gray-500">
-            {dateRange(e.startDate, e.endDate, false)}
+            {dateRange(e.startDate, e.endDate, false, cvText.present)}
           </span>
         </div>
         <div className="text-[12px] text-gray-700">
           {[e.degree, e.field].filter(Boolean).join(" - ")}
-          {e.gpa && <span className="text-gray-500 font-medium"> · GPA {e.gpa}</span>}
+          {e.gpa && <span className="text-gray-500 font-medium"> · {cvText.gpa} {e.gpa}</span>}
         </div>
       </div>
     );
 
   const renderProject = (pr: ProjectItem) => {
-    const dates = dateRange(pr.startDate || "", pr.endDate || "", pr.current === true);
+    const dates = dateRange(pr.startDate || "", pr.endDate || "", pr.current === true, cvText.present);
     return (
       <div className={itemPadding}>
         {isAcademic ? (
@@ -279,7 +289,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
         node: isAcademic ? (
           <header className="pb-1.5 text-center">
             {profilePhoto && (
-              <img src={profilePhoto} alt="Profile photo" className={`${profilePhotoClass} mx-auto mb-1.5`} style={profilePhotoStyle} />
+              <img src={profilePhoto} alt={cvText.profilePhotoAlt} className={`${profilePhotoClass} mx-auto mb-1.5`} style={profilePhotoStyle} />
             )}
             <h1 className="text-[24px] font-bold uppercase tracking-[0.18em] text-gray-900">
               {p.fullName}
@@ -295,7 +305,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
             <div className="flex items-end justify-between gap-3 border-b pb-1" style={{ borderColor: accent }}>
               <div className="flex min-w-0 items-center gap-3">
                 {profilePhoto && (
-                  <img src={profilePhoto} alt="Profile photo" className={profilePhotoClass} style={profilePhotoStyle} />
+                  <img src={profilePhoto} alt={cvText.profilePhotoAlt} className={profilePhotoClass} style={profilePhotoStyle} />
                 )}
                 <div className="min-w-0">
                   <h1 className="text-[26px] font-extrabold uppercase tracking-tight text-gray-950">
@@ -321,7 +331,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
           <header className={isModern ? "pb-1.5" : "pb-1.5 text-center"}>
             <div className={`flex gap-3 ${isModern ? "items-start justify-between" : "flex-col items-center"}`}>
               {!isModern && profilePhoto && (
-                <img src={profilePhoto} alt="Profile photo" className={profilePhotoClass} style={profilePhotoStyle} />
+                <img src={profilePhoto} alt={cvText.profilePhotoAlt} className={profilePhotoClass} style={profilePhotoStyle} />
               )}
               <div className={isModern ? "min-w-0 flex-1" : "w-full text-center"}>
                 <h1
@@ -347,7 +357,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
                 </div>
               </div>
               {isModern && profilePhoto && (
-                <img src={profilePhoto} alt="Profile photo" className={profilePhotoClass} style={profilePhotoStyle} />
+                <img src={profilePhoto} alt={cvText.profilePhotoAlt} className={profilePhotoClass} style={profilePhotoStyle} />
               )}
             </div>
             {isModern && (
@@ -373,7 +383,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
       switch (secId) {
         case "summary":
           if (cv.summary.trim()) {
-            addSection("summary", "Summary");
+            addSection("summary", getPreviewSectionTitle("summary", language, template));
             list.push({
               key: "summary",
               keepWithNext: false,
@@ -388,7 +398,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
         case "education":
           if (eduItems.length > 0) {
-            addSection("edu", isAcademic ? "Academic Background" : "Education");
+            addSection("edu", getPreviewSectionTitle("education", language, template));
             eduItems.forEach((e) =>
               list.push({
                 key: `edu_${e.id}`,
@@ -401,7 +411,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
         case "experience":
           if (expItems.length > 0) {
-            addSection("exp", isAcademic ? "Professional Experience" : "Work Experience");
+            addSection("exp", getPreviewSectionTitle("experience", language, template));
             expItems.forEach((e) =>
               list.push({
                 key: `exp_${e.id}`,
@@ -414,7 +424,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
         case "skills":
           if (skills.length > 0) {
-            addSection("skills", "Technical Skills");
+            addSection("skills", getPreviewSectionTitle("skills", language, template));
             list.push({
               key: "skills",
               keepWithNext: false,
@@ -434,7 +444,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
         case "projects":
           if (prjItems.length > 0) {
-            addSection("prj", "Key Projects");
+            addSection("prj", getPreviewSectionTitle("projects", language, template));
             prjItems.forEach((pr) =>
               list.push({
                 key: `prj_${pr.id}`,
@@ -447,7 +457,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
         case "certifications":
           if (cv.certifications.length > 0) {
-            addSection("cert", "Certifications");
+            addSection("cert", getPreviewSectionTitle("certifications", language, template));
             list.push({
               key: "cert",
               keepWithNext: false,
@@ -468,7 +478,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
         case "leadership":
           if (leadItems.length > 0) {
-            addSection("lead", "Leadership & Volunteering");
+            addSection("lead", getPreviewSectionTitle("leadership", language, template));
             leadItems.forEach((e) =>
               list.push({
                 key: `lead_${e.id}`,
@@ -481,7 +491,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
         case "publications":
           if (publications.length > 0) {
-            addSection("pub", "Publications & Research");
+            addSection("pub", getPreviewSectionTitle("publications", language, template));
             list.push({
               key: "pub",
               keepWithNext: false,
@@ -508,7 +518,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
         case "awards":
           if (awards.length > 0) {
-            addSection("awards", "Honors & Awards");
+            addSection("awards", getPreviewSectionTitle("awards", language, template));
             list.push({
               key: "awards",
               keepWithNext: false,
@@ -525,7 +535,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
         case "memberships":
           if (memberships.length > 0) {
-            addSection("memb", "Memberships & Affiliations");
+            addSection("memb", getPreviewSectionTitle("memberships", language, template));
             list.push({
               key: "memb",
               keepWithNext: false,
@@ -542,7 +552,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
 
         case "languages":
           if (cv.languages.filter((l) => l.name.trim()).length > 0) {
-            addSection("lang", "Languages");
+            addSection("lang", getPreviewSectionTitle("languages", language, template));
             list.push({
               key: "lang",
               keepWithNext: false,
@@ -622,7 +632,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
   const resolvedPages = pages ?? [blocks.map((_, i) => i)];
 
   return (
-    <div className="cv-pages flex flex-col items-center gap-6">
+    <div className="cv-pages flex flex-col items-center gap-6" lang={language}>
       {/* Hidden measurer */}
       <div
         aria-hidden
@@ -667,7 +677,7 @@ export default function CVDocument({ cv }: { cv: CVData }) {
               {/* Page Number indicator */}
               {resolvedPages.length > 1 && (
                 <div className="cv-page-number mt-4 pt-2 border-t border-gray-200 text-center text-[9.5px] text-gray-400 select-none">
-                  Page {pageIdx + 1} of {resolvedPages.length}
+                  {cvText.pageOf(pageIdx + 1, resolvedPages.length)}
                 </div>
               )}
             </div>

@@ -79,6 +79,7 @@ export interface SkillItem {
 }
 
 export type TemplateId = "classic" | "modern" | "minimal" | "academic" | "executive";
+export type CVLanguage = "en" | "id";
 export type FontFamily = "serif" | "sans" | "modern-sans" | "mono";
 export type SpacingDensity = "compact" | "normal" | "spacious";
 export type DocumentFontSize = "sm" | "md" | "lg";
@@ -114,6 +115,8 @@ export interface CVData {
   memberships: string[];
   template: TemplateId;
   accentColor: string;
+  /** Language for section headings and built-in labels in preview and exports. */
+  language?: CVLanguage;
   fontFamily?: FontFamily;
   density?: SpacingDensity;
   fontSize?: DocumentFontSize;

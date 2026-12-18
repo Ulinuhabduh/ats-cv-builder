@@ -1,7 +1,8 @@
 "use client";
 
 import { useCVStore } from "@/lib/store";
-import { TemplateId, FontFamily, SpacingDensity } from "@/lib/types";
+import { TemplateId, FontFamily, SpacingDensity, CVLanguage } from "@/lib/types";
+import { normalizeCVLanguage } from "@/lib/cvLanguage";
 import { Modal, Button, Icon } from "./ui";
 import { SECTIONS } from "./CVForm";
 
@@ -37,6 +38,19 @@ const ACCENTS = [
   { name: "Slate Charcoal", hex: "#334155" },
 ];
 
+const LANGUAGES: { id: CVLanguage; name: string; desc: string }[] = [
+  {
+    id: "en",
+    name: "English",
+    desc: "English section headings and built-in labels (default).",
+  },
+  {
+    id: "id",
+    name: "Bahasa Indonesia",
+    desc: "Indonesian section headings and built-in labels.",
+  },
+];
+
 export default function DesignSettingsModal({
   isOpen,
   onClose,
@@ -50,10 +64,12 @@ export default function DesignSettingsModal({
     setFontFamily,
     setDensity,
     setAccent,
+    setLanguage,
     toggleSectionVisibility,
   } = useCVStore();
 
   const hidden = cv.hiddenSections || [];
+  const language = normalizeCVLanguage(cv.language);
 
   return (
     <Modal
@@ -104,6 +120,48 @@ export default function DesignSettingsModal({
             “Safer layout” means one primary text flow, not a guarantee for every ATS. For text-only application fields, use the Plain Text export.
           </p>
         </div>
+
+        {/* Resume Output Language */}
+        <fieldset>
+          <legend className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Resume Language
+          </legend>
+          <p className="mb-2.5 text-[11px] leading-relaxed text-slate-500">
+            Used for section headings and built-in labels (Present, GPA, page numbers) in preview, PDF, and text exports. Your entered content is not translated.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {LANGUAGES.map((option) => {
+              const selected = language === option.id;
+              return (
+                <label
+                  key={option.id}
+                  className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition focus-within:ring-2 focus-within:ring-brand-500/30 ${
+                    selected
+                      ? "border-brand-500 bg-brand-50/60 text-brand-900 ring-2 ring-brand-500/20"
+                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="cv-language"
+                    value={option.id}
+                    checked={selected}
+                    onChange={() => setLanguage(option.id)}
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-indigo-600"
+                  />
+                  <span className="min-w-0">
+                    <span className={`block text-xs font-bold ${selected ? "text-brand-900" : "text-slate-900"}`}>
+                      {option.name}
+                    </span>
+                    <span className="mt-0.5 block text-[10.5px] leading-snug text-slate-500">
+                      {option.desc}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
 
         {/* Font Family */}
         <div>
